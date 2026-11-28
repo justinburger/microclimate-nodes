@@ -27,7 +27,7 @@ Each node is one printed ASA enclosure about 120 mm across that clamps to a post
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
     N["Field node x 30<br/>Heltec T114, 2 x AA"]
     G["Gateway<br/>Heltec LoRa 32 V3"]
     H["Ingest on Hermes<br/>SQLite"]
