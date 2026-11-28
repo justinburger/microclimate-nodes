@@ -12,8 +12,9 @@ __pycache__/
 .vscode/
 firmware/*.log
 
-# Bambu Studio command-line cache
+# Bambu Studio cache and its last-slice report
 print/.bbl-data/
+print/result.json
 
 # Generated models, renders and sliced projects.
 # Rebuild with cad/build.py, cad/gateway_build.py, print/make_plates.py, print/make_gateway_plate.py.
