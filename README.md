@@ -28,17 +28,16 @@ Each node is one printed ASA enclosure about 120 mm across that clamps to a post
 
 ```mermaid
 flowchart LR
-    N["Field node, x 30<br/>Heltec Mesh Node T114<br/>2 x AA"]
-    G["Gateway<br/>Heltec WiFi LoRa 32 V3"]
-    H["Ingest service on Hermes<br/>SQLite, calibration on read"]
-    E["Metrics exporter"]
-    D["Prometheus and Grafana<br/>on Sentinel"]
-    N -- "LoRa 918.0 MHz<br/>22-byte packet" --> G
-    G -- "WiFi<br/>HTTP POST /ingest" --> H
-    H --> E --> D
+    N["Field node x 30<br/>Heltec T114, 2 x AA"]
+    G["Gateway<br/>Heltec LoRa 32 V3"]
+    H["Ingest on Hermes<br/>SQLite"]
+    D["Grafana<br/>on Sentinel"]
+    N -- "LoRa" --> G
+    G -- "WiFi" --> H
+    H -- "metrics" --> D
 ```
 
-A node wakes, reads its sensors, sends one 22-byte packet and goes back to sleep. The gateway listens all the time and forwards every packet over WiFi to the ingest service, which checks it, stores the raw values and applies calibration when the data is read. The exporter and the Grafana dashboard ("Microclimate field nodes") live with the rest of the farm's monitoring, outside this repository.
+A node wakes, reads its sensors, sends one 22-byte packet at 918.0 MHz and goes back to sleep. The gateway listens all the time and forwards every packet over WiFi (an HTTP POST) to the ingest service, which checks it, stores the raw values and applies calibration when the data is read. A metrics exporter, Prometheus and the Grafana dashboard ("Microclimate field nodes") live with the rest of the farm's monitoring, outside this repository.
 
 Nodes send raw sensor values and a running count of bucket tips. Calibration lives on the server, so correcting a node re-scales its whole history, and a lost packet never loses rain.
 
