@@ -1,0 +1,14 @@
+# Installed on Hermes as ~/.config/systemd/user/microclimate.service (2026-11-26)
+[Unit]
+Description=Microclimate field node ingest (port 8720) added 2026-11-26
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/.hermes/scripts/microclimate.py serve
+Restart=always
+RestartSec=5
+MemoryMax=150M
+Nice=5
+
+[Install]
+WantedBy=default.target

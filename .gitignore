@@ -1,0 +1,26 @@
+# Secrets: written by firmware/get_secrets.sh, never commit (templates are secrets.example.h)
+firmware/*/include/secrets.h
+
+# Python environments and caches
+.venv/
+firmware/.venv/
+__pycache__/
+*.pyc
+
+# PlatformIO build output and logs
+.pio/
+.vscode/
+firmware/*.log
+
+# Bambu Studio command-line cache
+print/.bbl-data/
+
+# Generated models, renders and sliced projects.
+# Rebuild with cad/build.py, cad/gateway_build.py, print/make_plates.py, print/make_gateway_plate.py.
+# Copies are kept in Proton Drive / 3D Printing / Microclimate field nodes.
+cad/out/
+print/*.3mf
+print/*.png
+
+# macOS
+.DS_Store

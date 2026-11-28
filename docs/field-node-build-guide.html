@@ -1,0 +1,409 @@
+<title>Microclimate Field Nodes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* layout: one instrument build sheet, single column, drawings on white plates, tables for every list of parts */
+:root{
+  --bg:#f4f7f6; --card:#ffffff; --fg:#17211e; --muted:#5a6964; --line:#d3dcd8;
+  --accent:#1c6350; --accent-soft:#e2efea; --warn:#9a5a00; --warn-soft:#fbf0dc; --ok:#1c6350; --plate:#ffffff;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --cond:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0f1615; --card:#172120; --fg:#e4ece9; --muted:#9aaba6; --line:#2c3a37;
+  --accent:#6fcfae; --accent-soft:#1b302a; --warn:#f0b65a; --warn-soft:#33280f; --ok:#6fcfae; --plate:#f3f5f4; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0f1615; --card:#172120; --fg:#e4ece9; --muted:#9aaba6; --line:#2c3a37;
+  --accent:#6fcfae; --accent-soft:#1b302a; --warn:#f0b65a; --warn-soft:#33280f; --ok:#6fcfae; --plate:#f3f5f4; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:44px}
+header .eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--cond);font-weight:600;font-size:clamp(34px,6vw,52px);line-height:1.05;margin:8px 0 12px;text-wrap:balance}
+h2{font-family:var(--cond);font-weight:600;font-size:27px;line-height:1.15;margin:0 0 6px;text-wrap:balance}
+h3{font-family:var(--cond);font-weight:600;font-size:19px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:70ch}
+.lede{font-size:18px;color:var(--fg);max-width:66ch}
+.sub{color:var(--muted);max-width:70ch;margin-bottom:14px}
+section{display:flex;flex-direction:column;gap:14px;min-width:0}
+a{color:var(--accent)}
+code,.mono{font-family:var(--mono);font-size:.9em}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.stat{background:var(--card);padding:14px 16px}
+.stat b{display:block;font-family:var(--cond);font-size:28px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:13.5px;color:var(--muted)}
+.callout{background:var(--warn-soft);border:1px solid var(--line);padding:16px 18px}
+.callout h3{color:var(--warn)}
+.callout p:last-child{margin-bottom:0}
+.note{background:var(--accent-soft);padding:14px 18px}
+.note p:last-child{margin-bottom:0}
+.tbl{overflow-x:auto;border:1px solid var(--line);background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{font-family:var(--mono);font-weight:500;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.total td{font-weight:600;background:var(--accent-soft)}
+tr.grp td{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);background:var(--bg)}
+.tag{display:inline-block;font-family:var(--mono);font-size:11.5px;padding:1px 7px;border:1px solid var(--line);white-space:nowrap}
+.tag.live{color:var(--ok);border-color:var(--ok)}
+.tag.chk{color:var(--warn);border-color:var(--warn)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+figure{margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.plate{background:var(--plate);border:1px solid var(--line);position:relative;overflow:hidden}
+.plate img{display:block;width:100%;height:auto}
+figcaption{font-size:13.5px;color:var(--muted)}
+.exploded{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px;align-items:start}
+@media (max-width:760px){.exploded{grid-template-columns:1fr}}
+.pin{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#17211e;color:#fff;
+  font-family:var(--mono);font-size:13px;display:flex;align-items:center;justify-content:center}
+ol.parts{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px;counter-reset:p}
+ol.parts li{display:grid;grid-template-columns:30px 1fr;gap:10px;counter-increment:p}
+ol.parts li::before{content:counter(p);width:26px;height:26px;border-radius:50%;background:var(--fg);color:var(--bg);
+  font-family:var(--mono);font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:2px}
+ol.parts b{font-family:var(--cond);font-size:17.5px}
+ol.parts span{display:block;font-size:14.5px;color:var(--muted)}
+ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;max-width:72ch}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.two>div{min-width:0}
+svg text{font-family:var(--sans)}
+.dia{overflow-x:auto;border:1px solid var(--line);background:var(--card);padding:10px}
+.dia svg{display:block;min-width:720px;width:100%;height:auto}
+footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+</style>
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Burger Family Farm · build sheet v4, board changed to the Heltec T114 · 27 Nov 2026</div>
+  <h1>Microclimate Field Nodes</h1>
+  <p class="lede">Thirty identical stations that report air temperature, humidity, sunlight and water falling on them (rain or sprinklers) every five minutes over LoRa. Each runs for years on two lithium AA cells. One printed ASA enclosure, about 120 mm across, clamps to any post. The print plates are sliced and ready; this sheet has the parts, the order to print in, and what it takes to receive and record the data.</p>
+</header>
+
+<section class="callout">
+  <h3>The board is now the Heltec Mesh Node T114</h3>
+  <p>Heltec discontinued the CubeCell this sheet was first drawn around, so on 27 Nov the node moved to Heltec's own successor: the <a href="https://heltec.org/project/mesh-node-t114">Mesh Node T114</a>, bare board, 915 MHz, no display, $17.90. The firmware is ported and compiles, the lid has a new seat for it, and plate A and the fit test are re-sliced. If you printed a lid before 27 Nov, reprint it. Nothing else changed: sensors, rain switch, cells, hardware, the gateway and the Hermes side are as they were.</p>
+</section>
+
+<div class="stats">
+  <div class="stat"><b>$44</b><span>per node, filament included</span></div>
+  <div class="stat"><b>$1,560</b><span>30 nodes, gateway and supplies, in whole packs</span></div>
+  <div class="stat"><b>12.1 h</b><span>print time per node, two plates (sliced)</span></div>
+  <div class="stat"><b>293 g</b><span>white ASA per node, no supports (sliced)</span></div>
+  <div class="stat"><b>0.3 mm</b><span>rain per bucket tip (2.95 mL, modelled)</span></div>
+</div>
+
+<section>
+  <h2>What changed since the first drawing</h2>
+  <div class="tbl"><table>
+    <tr><th>Part</th><th>Change</th></tr>
+    <tr><td><b>Body</b></td><td>The south roof is now plain: no panel recess, no wire slot, and thinned to the normal 1.6 mm wall. With no panel the node no longer has to face south. Mount it whichever way suits the post.</td></tr>
+    <tr><td><b>Lid</b></td><td>The battery pocket takes a 2 × AA holder (59 × 34 mm, 16 mm tall). The board now sits on a raised deck beside it, 11 mm above the lid, with the sensor cable, the battery plug and all the wiring underneath. Changed 27 Nov for the T114.</td></tr>
+    <tr><td><b>Shield and carrier</b></td><td>Not a battery change, but found while slicing. The carrier's twist-lock is now two snap tabs, the shield's airflow windows are narrower (twelve at 5.4 mm instead of six at 13 mm) so they bridge cleanly, and each shield leg has a thin web under it.</td></tr>
+    <tr><td><b>Everything else</b></td><td>Unchanged: funnel, bucket, leaf screen, light tower, post saddle.</td></tr>
+  </table></div>
+  <p class="sub">Parts dropped from the order: solar panel, LiPo battery. Parts added: two Energizer Ultimate Lithium AAs, a holder and one diode. The battery plug lead comes in the box with the board.</p>
+</section>
+
+<section>
+  <h2>Print files, ready to go</h2>
+  <p class="sub">Three sliced Bambu Studio projects are in <span class="mono">~/Projects/microclimate-nodes/print/</span>. They were sliced with Bambu Studio 2.9 for the P2S, 0.4 mm nozzle, Generic ASA on the textured PEI plate. Open one, choose the ASA spool, and print. The figures below are the slicer's own.</p>
+  <div class="tbl"><table>
+    <tr><th>Order</th><th>File</th><th>What is on it</th><th class="n">Time</th><th class="n">ASA</th></tr>
+    <tr><td>1</td><td class="mono">fit_test.3mf</td><td>Nine small pieces: cuts of the real parts that prove the fits, plus a real bucket and carrier</td><td class="n">1.8 h</td><td class="n">38 g</td></tr>
+    <tr><td>2</td><td class="mono">node_plate_B.3mf</td><td>Funnel and radiation shield, with a 6 mm outer brim</td><td class="n">5.1 h</td><td class="n">104 g</td></tr>
+    <tr><td>3</td><td class="mono">node_plate_A.3mf</td><td>Body, lid with mast, bucket, sensor carrier, leaf screen</td><td class="n">7.0 h</td><td class="n">188 g</td></tr>
+    <tr class="total"><td colspan="3">One node (plates A and B)</td><td class="n">12.1 h</td><td class="n">293 g</td></tr>
+    <tr class="total"><td colspan="3">Thirty nodes: 60 plates</td><td class="n">362 h</td><td class="n">8.8 kg</td></tr>
+  </table></div>
+  <div class="figs">
+    <figure><div class="plate"><img src="img/plate-a.png" alt="Plate A seen from above"></div><figcaption>Plate A from above: lid, body, leaf screen, bucket and carrier.</figcaption></figure>
+    <figure><div class="plate"><img src="img/plate-b.png" alt="Plate B"></div><figcaption>Plate B: shield (printed upside down on its top ring and four leg pads) and funnel (rim down).</figcaption></figure>
+  </div>
+  <div class="two">
+    <div>
+      <h3>Settings baked into the files</h3>
+      <p>0.2 mm layers, 4 walls with the Arachne wall generator (it fills the 1.0 to 1.6 mm walls solid, where the stock setting would leave a seam down the middle), 5 top and bottom layers, 15% gyroid, no supports, nozzle 260 °C, bed 90 °C. If the spool is Bambu's own ASA, switch the filament preset to it and re-slice.</p>
+      <p>Close the door, leave the aux fan off, dry the filament, and let the chamber warm for ten minutes before plate A: the P2S chamber is not heated and owners report corner lifting on large ASA parts started cold.</p>
+    </div>
+    <div>
+      <h3>What the slicer checked, and what it cannot</h3>
+      <p>All three plates slice with no supports and no warnings. Its first pass flagged the shield's wide windows as unprintable overhangs, which is what led to the narrower windows.</p>
+      <p>Nothing has been printed yet. That is what the fit test is for: 38 g and under two hours before committing seven hours to a body. Buy 10 kg of white ASA for the full run.</p>
+    </div>
+  </div>
+  <h3>The fit test: what each piece proves</h3>
+  <div class="tbl"><table>
+    <tr><th>Piece</th><th>Check</th><th>If it fails</th></tr>
+    <tr><td>Tower top</td><td>Hold it to a lamp: the window glows evenly, the walls stay dark. Fill it with water for a minute: nothing drips through.</td><td>Pinholes: raise <span class="mono">WIN_T</span> from 0.8 to 1.0 mm.</td></tr>
+    <tr><td>Mast top</td><td>Slides up into the tower top freely with no rattle. The light sensor board sits on the platform when it arrives.</td><td>Adjust <span class="mono">TW_INX / TW_INY</span>.</td></tr>
+    <tr><td>Body corner and lid corner</td><td>An M3 insert sets flush in the 4.0 mm hole. The lid's tongue seats in the groove over the 2 mm cord and the screw pulls it down.</td><td>Adjust <span class="mono">INSERT_D</span>, <span class="mono">GRV_W</span> or <span class="mono">TNG_H</span>.</td></tr>
+    <tr><td>Board deck</td><td>When a T114 arrives: it drops in flat, metal shield up, and lifts out freely. Nothing on its underside rests on a pad, and a USB-C plug goes in at the open end.</td><td>Adjust <span class="mono">MCU_L / MCU_W</span>, or the pad positions in <span class="mono">lid()</span>.</td></tr>
+    <tr><td>Partition strip</td><td>The Hall switch slides up into its pocket, flat face to the wall.</td><td>Adjust <span class="mono">HALL_W / HALL_T</span>.</td></tr>
+    <tr><td>Shield ring and carrier</td><td>The carrier pushes in, clicks, and holds when shaken. It comes out with a firm pull.</td><td>Too loose or too tight: change <span class="mono">SNAP_H</span> by 0.2 mm.</td></tr>
+    <tr><td>Bucket</td><td>The 5 × 2 mm magnets press into the end pockets. The 2 mm pin spins freely in the hub.</td><td>Adjust <span class="mono">MAG_D</span> or <span class="mono">PIN_D</span> clearance.</td></tr>
+  </table></div>
+  <p class="sub">Every name above is a number in <span class="mono">cad/params.py</span>. After a change, <span class="mono">cad/build.py</span> regenerates the parts and <span class="mono">print/make_plates.py</span> re-slices all three plates in about a minute.</p>
+</section>
+
+<section>
+  <h2>What it is</h2>
+  <div class="exploded">
+    <figure>
+      <div class="plate">
+        <img src="img/exploded.png" alt="Exploded view of the seven printed parts">
+        <span class="pin" style="left:60%;top:8%">1</span>
+        <span class="pin" style="left:66%;top:14%">2</span>
+        <span class="pin" style="left:72%;top:34%">3</span>
+        <span class="pin" style="left:8%;top:38%">4</span>
+        <span class="pin" style="left:58%;top:56%">5</span>
+        <span class="pin" style="left:54%;top:78%">6</span>
+        <span class="pin" style="left:46%;top:91%">7</span>
+      </div>
+      <figcaption>Rendered from the CAD model.</figcaption>
+    </figure>
+    <ol class="parts">
+      <li><div><b>Leaf screen</b><span>6 mm openings. Fine mesh splashes and clogs, so this is deliberately coarse. Lifts out.</span></div></li>
+      <li><div><b>Funnel, 100 cm²</b><span>Exactly 100.0 cm², so 1 mm of rain is 10 mL. 45° cone, 24 mm deep lip against splash-out, 5 mm nozzle. The bucket hangs from it, so the whole rain mechanism lifts out on two screws for cleaning.</span></div></li>
+      <li><div><b>Tipping bucket</b><span>Rests 30° either side on a 2 mm stainless pin. A printed ridge on the divider is the counterweight that sets the tip volume. One 5 × 2 mm magnet in each end.</span></div></li>
+      <li><div><b>Body</b><span>One half is the wet rain chamber, open at the bottom. The other is the dry pod, closed by a partition that leans under the funnel. The tower puts the light sensor at rim height so nothing shades it. Two V-blocks take hose clamps.</span></div></li>
+      <li><div><b>Lid and mast</b><span>Closes the pod from below, where water cannot pool on the joint. Carries the board, the AA holder and a mast that holds the light sensor under the tower's printed window. Battery changes are four screws.</span></div></li>
+      <li><div><b>Radiation shield</b><span>Roof cone plus five louvres at 45°, 92 mm across, around a 40 mm chamber. Hangs on the same four screws with an air gap under the lid.</span></div></li>
+      <li><div><b>Sensor carrier</b><span>Snaps into the bottom of the shield and holds the temperature and humidity board in the middle of the chamber. Replace a sensor from below without opening the pod.</span></div></li>
+    </ol>
+  </div>
+  <div class="figs">
+    <figure><div class="plate"><img src="img/section-tower.png" alt="Section through the light tower"></div>
+      <figcaption>Section through the light tower. The mast rises from the lid to just under the window. The leaning partition keeps the pod dry under the funnel.</figcaption></figure>
+    <figure><div class="plate"><img src="img/section-ew.png" alt="Section through the bucket"></div>
+      <figcaption>Section through the bucket. One end down: the nozzle is over the raised half. Checked in CAD at nine angles from −30° to +30° with zero interference.</figcaption></figure>
+    <figure><div class="plate"><img src="img/iso-nw.png" alt="View showing the post saddle"></div>
+      <figcaption>Post side. Two hose clamps pass behind the V-blocks. Fits a ½ in EMT stake, a T-post or a greenhouse leg.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>Receiving and recording the data</h2>
+  <div class="dia">
+  <svg viewBox="0 0 960 170" role="img" aria-label="Data path from nodes to dashboards">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+    <g fill="var(--card)" stroke="var(--line)" stroke-width="1.5">
+      <rect x="10" y="40" width="170" height="90"/><rect x="250" y="40" width="170" height="90"/>
+      <rect x="490" y="40" width="190" height="90"/><rect x="750" y="40" width="200" height="90"/>
+    </g>
+    <g stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ar)" fill="none">
+      <path d="M180 85H246" stroke-dasharray="5 4"/><path d="M420 85H486"/><path d="M680 85H746"/>
+    </g>
+    <g fill="var(--fg)" font-size="15" font-weight="600">
+      <text x="24" y="66">30 field nodes</text><text x="264" y="66">Gateway</text><text x="504" y="66">Hermes</text><text x="764" y="66">Sentinel</text>
+    </g>
+    <g fill="var(--muted)" font-size="12.5">
+      <text x="24" y="88">Heltec T114, asleep</text><text x="24" y="106">99.9% of the time</text>
+      <text x="264" y="88">Heltec WiFi LoRa 32 V3</text><text x="264" y="106">on farm WiFi, USB power</text>
+      <text x="504" y="88">ingest script, SQLite,</text><text x="504" y="106">calibration, frost pages</text>
+      <text x="764" y="88">Prometheus scrape of :9182,</text><text x="764" y="106">Grafana map and history</text>
+      <text x="186" y="34">LoRa 915 MHz</text><text x="186" y="150">22-byte packet</text>
+      <text x="432" y="34">HTTP</text><text x="690" y="34">scrape</text>
+    </g>
+  </svg>
+  </div>
+  <div class="two">
+    <div>
+      <h3>To buy: about $48, once</h3>
+      <div class="tbl"><table>
+        <tr><th>Item</th><th class="n">Cost</th></tr>
+        <tr><td><a href="https://store.rokland.com/products/heltec-wifi-lora-32v3">Heltec WiFi LoRa 32 V3, 915 MHz</a>. The gateway: it listens on the nodes' channel all the time and forwards each packet over WiFi. <span class="tag live">live</span></td><td class="n">$26.97</td></tr>
+        <tr><td>ALFA AOA-915-5ACM outdoor antenna (Rokland), the one already picked for it</td><td class="n">$14.97</td></tr>
+        <tr><td>U.FL to N-female bulkhead lead, 12 in (Rokland), through the wall of the gateway's box</td><td class="n">$6.47</td></tr>
+        <tr><td>A USB power supply and a spot with farm WiFi, as high as is practical</td><td class="n">on hand</td></tr>
+      </table></div>
+      <p class="sub" style="margin-top:10px">One gateway should cover the farm; the range test confirms it. If one corner is dead, a second $27 gateway feeds the same place and duplicates are dropped. Its printed weather box has its own sheet: <a href="gateway-box.html">Gateway Box</a> (one plate, 3.6 h, 95 g).</p>
+    </div>
+    <div>
+      <h3>Software: built, waiting for hardware</h3>
+      <div class="tbl"><table>
+        <tr><th>Piece</th><th>State</th></tr>
+        <tr><td><b>Hermes ingest</b></td><td><span class="tag live">live</span> <span class="mono">microclimate.service</span> on port 8720. 20 tests pass. Checked end to end on Hermes with simulated nodes, which were then purged.</td></tr>
+        <tr><td><b>Metrics</b></td><td><span class="tag live">live</span> Added to Hermes' existing exporter; Prometheus on Sentinel is already scraping it.</td></tr>
+        <tr><td><b>Dashboard</b></td><td><span class="tag live">live</span> "Microclimate field nodes" in Grafana's Farm folder. Empty until a node reports, so not yet seen with data.</td></tr>
+        <tr><td><b>Node firmware</b></td><td>Ported to the T114 on 27 Nov. Compiles (93 KB of 796 KB). Not run on a board yet.</td></tr>
+        <tr><td><b>Gateway firmware</b></td><td>Compiles as of 27 Nov (956 KB of 3.3 MB). Not run on a board yet.</td></tr>
+      </table></div>
+      <p class="sub" style="margin-top:10px">No cloud service and nothing to subscribe to. Readings land in <span class="mono">~/.hermes/data/microclimate.db</span>, which the nightly offsite backup already picks up.</p>
+    </div>
+  </div>
+  <h3>Flashing and first power-up</h3>
+  <ol class="steps">
+    <li>Node: plug the T114 in by USB-C, then in <span class="mono">~/Projects/microclimate-nodes/firmware/node</span> run <span class="mono">../.venv/bin/pio run -t upload</span>. The radio key is already in place (fetched from Hermes, never displayed).</li>
+    <li>If the upload cannot find the board, press its RST button twice quickly. A USB drive appears; drag <span class="mono">firmware/node/.pio/build/node/fieldnode.uf2</span> onto it and the board restarts on its own.</li>
+    <li>Run <span class="mono">../.venv/bin/pio device monitor</span> and press RST once. The board flashes its green light three times and prints its four-character node id. Write it on the enclosure. A fourth, long flash means the radio did not answer.</li>
+    <li>Gateway: open <span class="mono">firmware/gateway/include/secrets.h</span> and type the WiFi name and password. Then in <span class="mono">firmware/gateway</span> run <span class="mono">../.venv/bin/pio run -t upload</span>. Its screen shows WiFi, packets heard and whether Hermes is answering.</li>
+    <li>The gateway needs one firewall rule to reach Hermes on port 8720. That is added once the gateway is on the network and its address is known.</li>
+    <li>On Hermes: <span class="mono">python3 ~/.hermes/scripts/microclimate.py status</span> lists every node heard. Name one with <span class="mono">microclimate.py name 1A2B "Hoop house 1" --zone greenhouse</span>.</li>
+    <li>After the bucket pour test: <span class="mono">microclimate.py cal 1A2B --ml-per-tip 3.1</span>. Calibration applies to the node's whole history.</li>
+  </ol>
+  <div class="two">
+    <div>
+      <h3>How a node behaves</h3>
+      <p>It reports every five minutes, and every minute while the bucket is tipping. After power-up it sends three quick packets so a new node shows up within seconds. If humidity stays above about 97% for half an hour it pulses the sensor's heater to clear condensation, at most once an hour. A watchdog restarts a node whose program ever stops, and a node with a shorted sensor cable carries on reporting battery and rain.</p>
+    </div>
+    <div>
+      <h3>What protects the data</h3>
+      <p>Each packet carries a keyed check, so other LoRa traffic on the channel cannot write to the database. Rain uses the node's running tip count, so a lost packet loses no rain. The gateway queues about 40 minutes of packets if WiFi or Hermes is down. Duplicates from a second gateway are dropped.</p>
+    </div>
+  </div>
+  <p class="sub">Volume is small: 30 nodes at one reading every five minutes is 8,640 rows a day, about 3 million a year, a few hundred megabytes in SQLite.</p>
+  <div class="tbl"><table>
+    <tr><th>Choice</th><th>What</th><th>Why, and what was ruled out</th></tr>
+    <tr><td><b>Radio</b></td><td>LoRa at 915 MHz, every node straight to one gateway. Fixed channel, 500 kHz bandwidth, SF9.</td><td>One hop covers the farm, and a node only wakes for about 0.2 s every five minutes. A true mesh (Meshtastic, Zigbee, Thread) needs relays listening all the time, roughly 100 times the power. WiFi has coverage holes and costs far more energy per report. LoRaWAN works but adds a $90 gateway and a network server for no gain at 30 nodes. The 500 kHz bandwidth is what makes a non-hopping channel legal under FCC 15.247.</td></tr>
+    <tr><td><b>Board</b></td><td>Heltec Mesh Node T114, bare (nRF52840 + SX1262)</td><td>11 µA asleep (Heltec datasheet), a battery socket with leads in the box, a 3.3 V rail the firmware switches off between readings, battery voltage sensing and USB-C. The node looks at the rain switch four times a second rather than waking on it, which costs about 1 µA and cannot miss a tip. Ruled out: the CubeCell (discontinued), Seeed's XIAO nRF52840 and SX1262 kit (cheaper at $13.49, but the radio takes all but three pins and the battery solders to pads), and the RAK3172 (lowest power, but no USB, so every flash needs a programmer wired on).</td></tr>
+    <tr><td><b>Power</b></td><td>Two Energizer Ultimate Lithium AAs</td><td>About 0.8 mAh a day by estimate against 3,000 mAh of cell: years of life on paper, rated to 60 °C and −40 °C, nothing to charge. Chosen over solar, which added a panel, a LiPo and a wire through the roof for no extra life.</td></tr>
+    <tr><td><b>Temp / RH</b></td><td>Sensirion SHT41 on Adafruit's board</td><td>±0.2 °C, works in condensing air, has a heater pulse to clear condensation. Plug-in cable, so a failed sensor swaps in a minute. BME280 drifts and sticks at 100% in wet air.</td></tr>
+    <tr><td><b>Sunlight</b></td><td>VEML7700 under a printed 0.8 mm white ASA window</td><td>Reads to about 120,000 lux without saturating. The window is part of the tower, so there is no glued lens to leak, and it acts as the diffuser. Thick walls and a corbel around it stop side light.</td></tr>
+    <tr><td><b>Rain</b></td><td>Printed tipping bucket, sensed through the wall</td><td>A TI Hall switch sits in the dry pod; the magnet is in the bucket on the wet side, 7.5 mm away. No hole, no wire in the wet. 16 mT at the sensor when down (it needs 4.8), under 0.5 mT when up. The node sends a running tip count, so a lost packet never loses rain.</td></tr>
+    <tr><td><b>Calibration</b></td><td>Lives on the server, not in the node</td><td>Nodes send raw values. Per-node factors (mL per tip, window transmission, temperature offset) are a table on Hermes, so nothing needs reflashing in the field.</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Parts for one node</h2>
+  <p class="sub">Prices read from each seller's page on 27 Nov 2026, except the one tagged <span class="tag chk">check</span>, which is from a search result. Pack items show the price per piece; the pack is in the item text. Amazon carries the T114 only with a display, at $30 to $31, so the bare board comes from Heltec's own store.</p>
+  <div class="tbl"><table>
+    <tr><th>Part</th><th>Exact item</th><th class="n">Qty</th><th class="n">Each</th><th class="n">Node</th><th>Price</th></tr>
+    <tr class="grp"><td colspan="6">Electronics</td></tr>
+    <tr><td>Board</td><td><a href="https://heltec.org/project/mesh-node-t114">Heltec Mesh Node T114 Rev. 2.0</a>. Choose 902~928MHz, display No, GPS No, shell No. The antenna and two battery plug leads are in the box. Ships from China.</td><td class="n">1</td><td class="n">$17.90</td><td class="n">$17.90</td><td><span class="tag live">live</span></td></tr>
+    <tr><td>Temp / RH</td><td><a href="https://www.adafruit.com/product/5776">Adafruit 5776</a>, SHT41 breakout (10+ price)</td><td class="n">1</td><td class="n">$5.36</td><td class="n">$5.36</td><td><span class="tag live">live</span></td></tr>
+    <tr><td>Light</td><td><a href="https://www.adafruit.com/product/4162">Adafruit 4162</a>, VEML7700 breakout (10+ price)</td><td class="n">1</td><td class="n">$4.46</td><td class="n">$4.46</td><td><span class="tag live">live</span></td></tr>
+    <tr><td>Sensor cable</td><td><a href="https://www.adafruit.com/product/5385">Adafruit 5385</a>, JST-SH 4-pin 400 mm, cut in half for two pigtails</td><td class="n">1</td><td class="n">$1.50</td><td class="n">$1.50</td><td><span class="tag live">live</span></td></tr>
+    <tr><td>Rain switch</td><td>TI DRV5032FALPG Hall switch, TO-92, from <a href="https://www.digikey.com/en/products/result?keywords=DRV5032FALPG">DigiKey</a> (<a href="https://www.ti.com/product/DRV5032/part-details/DRV5032FALPG">TI part page</a>)</td><td class="n">1</td><td class="n">$0.90</td><td class="n">$0.90</td><td><span class="tag chk">check</span></td></tr>
+    <tr><td>Magnets</td><td><a href="https://www.amazon.com/dp/B0DMVHBHX3">Neodymium disc 5 × 2 mm</a>, 100 for $7.99. The cheaper 5 × 2 listings are ferrite and too weak.</td><td class="n">2</td><td class="n">$0.08</td><td class="n">$0.16</td><td><span class="tag live">live</span></td></tr>
+    <tr class="grp"><td colspan="6">Power</td></tr>
+    <tr><td>Cells</td><td><a href="https://www.amazon.com/dp/B01C4PP8FK">Energizer Ultimate Lithium AA</a>, 24 for $33.11</td><td class="n">2</td><td class="n">$1.38</td><td class="n">$2.76</td><td><span class="tag live">live</span></td></tr>
+    <tr><td>Holder</td><td><a href="https://www.amazon.com/dp/B0BZMLJZY3">2 × AA open holder with leads</a>, 58 × 33 × 14 mm, 10 for $8.99</td><td class="n">1</td><td class="n">$0.90</td><td class="n">$0.90</td><td><span class="tag live">live</span></td></tr>
+    <tr><td>Diode</td><td><a href="https://www.amazon.com/dp/B07Q5H1SLY">1N5817 Schottky</a>, 125 for $5.99, in the holder's + lead</td><td class="n">1</td><td class="n">$0.05</td><td class="n">$0.05</td><td><span class="tag live">live</span></td></tr>
+    <tr><td>Battery lead</td><td>1.25 mm 2-pin plug with leads. Two come with each board.</td><td class="n">1</td><td class="n"></td><td class="n">$0.00</td><td></td></tr>
+    <tr class="grp"><td colspan="6">Hardware and filament</td></tr>
+    <tr><td>Inserts</td><td><a href="https://www.amazon.com/dp/B08BCRZZS3">ruthex RX-M3x5.7</a> brass heat-set, 100 for $7.99 (4.0 mm hole)</td><td class="n">6</td><td class="n">$0.08</td><td class="n">$0.48</td><td><span class="tag live">live</span></td></tr>
+    <tr><td>Screws</td><td>304 stainless socket head: <a href="https://www.amazon.com/dp/B0FKM7JGQ4">M3 × 12</a> (4, lid and shield) and <a href="https://www.amazon.com/dp/B0FKMBDV1L">M3 × 8</a> (2, funnel), 200 of each for $7.59 and $7.29</td><td class="n">6</td><td class="n">$0.04</td><td class="n">$0.22</td><td><span class="tag live">live</span></td></tr>
+    <tr><td>Pivot pin</td><td><a href="https://www.amazon.com/dp/B0F6CWQQ95">Stainless dowel pin 2 × 30 mm</a>, 50 for $6.79</td><td class="n">1</td><td class="n">$0.14</td><td class="n">$0.14</td><td><span class="tag live">live</span></td></tr>
+    <tr><td>Lid seal</td><td><a href="https://www.amazon.com/dp/B0DNT7VWFS">Silicone foam cord 2 mm</a>, 8.5 m for $8.39, 0.45 m per node</td><td class="n">1</td><td class="n">$0.44</td><td class="n">$0.44</td><td><span class="tag live">live</span></td></tr>
+    <tr><td>Clamps</td><td><a href="https://www.amazon.com/dp/B091YTHC3F">All-stainless hose clamp, SAE #20</a>, 16 for $15.99. Fits a ½ in EMT stake; buy SAE #28 for T-posts.</td><td class="n">2</td><td class="n">$1.00</td><td class="n">$2.00</td><td><span class="tag live">live</span></td></tr>
+    <tr><td>Filament</td><td><a href="https://www.amazon.com/dp/B09DKN3S9J">Polymaker ASA, white</a>, $23.99 per kg, 293 g per node (sliced)</td><td class="n"></td><td class="n"></td><td class="n">$7.03</td><td><span class="tag live">live</span></td></tr>
+    <tr class="total"><td colspan="4">One node</td><td class="n">$44.30</td><td></td></tr>
+  </table></div>
+
+  <div class="two">
+    <div>
+      <h3>One-time items</h3>
+      <div class="tbl"><table>
+        <tr><th>Item</th><th class="n">Cost</th></tr>
+        <tr><td>Gateway board, antenna and bulkhead lead (section above)</td><td class="n">$48</td></tr>
+        <tr><td><a href="https://www.amazon.com/dp/B07B8RY7M6">MG Chemicals 419D</a> conformal coating, 55 mL</td><td class="n">$33</td></tr>
+        <tr><td><a href="https://www.amazon.com/dp/B0063U2RT8">ASI 388</a> electronics-grade silicone, for the cable hole and the Hall switch</td><td class="n">$13</td></tr>
+        <tr><td><a href="https://www.amazon.com/dp/B01BT0A6MG">3M VHB 5952</a> foam tape and <a href="https://www.amazon.com/dp/B0C9MB4DTY">26 AWG silicone wire</a></td><td class="n">$21</td></tr>
+        <tr><td><a href="https://www.amazon.com/dp/B0DP51DDF7">ruthex insert tips</a> for the soldering iron (900M / T18 irons only)</td><td class="n">$14</td></tr>
+        <tr><td><a href="https://www.amazon.com/dp/B0FKMWSD21">Self-fusing silicone tape</a> for the gateway's antenna joint</td><td class="n">$12</td></tr>
+        <tr class="total"><td>One-time</td><td class="n">$140</td></tr>
+      </table></div>
+    </div>
+    <div>
+      <h3>Project totals</h3>
+      <div class="tbl"><table>
+        <tr><th>Cart, in whole packs, before shipping and tax</th><th class="n">Cost</th></tr>
+        <tr><td>Amazon: cells, holders, hardware, supplies and 10 kg of ASA</td><td class="n">$600</td></tr>
+        <tr><td>Heltec: 30 boards (two spares add $36)</td><td class="n">$537</td></tr>
+        <tr><td>Adafruit: 30 of each sensor and cable</td><td class="n">$340</td></tr>
+        <tr><td>Rokland: gateway board, antenna and lead</td><td class="n">$48</td></tr>
+        <tr><td>DigiKey: 35 Hall switches</td><td class="n">about $32</td></tr>
+        <tr class="total"><td>Everything for 30 nodes</td><td class="n">about $1,560</td></tr>
+        <tr><td>Prototype order: 3 nodes, the gateway, one pack of each Amazon item, 1 kg of ASA. Every item in it is part of the full order.</td><td class="n">about $370</td></tr>
+      </table></div>
+      <p class="sub" style="margin-top:10px">Posts are extra if you do not use existing T-posts: one 10 ft stick of ½ in EMT (<a href="https://www.homedepot.com/p/1-2-in-x-10-ft-Electric-Metallic-Tube-EMT-Conduit-853428/100400405">$8.38 at Home Depot</a>) makes two 5 ft stakes. Order 10% spares of the small parts.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Wiring</h2>
+  <div class="figs" style="max-width:520px;margin-bottom:16px">
+    <figure><div class="plate"><img src="img/lid-deck.png" alt="The lid seen from above"></div>
+      <figcaption>The lid from above. Front left: the rails of the AA holder's pocket. Middle: the board's deck, with the sensor cable hole underneath it. Behind: the mast for the light sensor.</figcaption></figure>
+  </div>
+  <div class="two">
+    <div class="tbl"><table>
+      <tr><th>T114 pin</th><th>Goes to</th></tr>
+      <tr><td class="mono">Vbat socket</td><td>AA holder +, through the 1N5817 diode (stripe toward the board), then one of the two plug leads that come with the board. Check the plug's polarity against the + mark by the socket with a meter first.</td></tr>
+      <tr><td class="mono">GND</td><td>Hall GND, both sensor cables (black)</td></tr>
+      <tr><td class="mono">3V3</td><td>Hall VCC. Always on, 1.3 µA</td></tr>
+      <tr><td class="mono">1.01</td><td>Hall OUT. Changes state on every tip and holds it</td></tr>
+      <tr><td class="mono">Ve</td><td>Both sensor cables (red). Switched off between readings</td></tr>
+      <tr><td class="mono">0.16 / 0.13</td><td>Both sensor cables: 0.16 is SDA (blue), 0.13 is SCL (yellow). SHT41 at 0x44, VEML7700 at 0x10</td></tr>
+    </table></div>
+    <div>
+      <div class="callout">
+        <h3>Why the diode is not optional</h3>
+        <p>The board has a 1 A lithium charger on its battery socket that switches on whenever USB is plugged in. Lithium AA cells must never be charged. The diode in the battery lead blocks charge current, so plugging in USB to flash or debug with the cells fitted is safe.</p>
+      </div>
+      <p style="margin-top:12px">The pin names are printed on the back of the board, the side with the two white sockets. Counting from the USB end, row P1 reads 5V, GND, 3V3, GND, 0.13, 0.16, RST, 1.01; row P2 starts with Ve. Push each wire in from the back and solder it on the front. Leave the loose header pins in the bag. The Hall switch's three 120 mm leads are the only wires between the lid and the body, so the lid can hang beside it while you work. The two sensor pigtails are the halves of one 400 mm cable: one runs up the mast to the light sensor, one drops through the lid collar and the shield's top ring to the carrier.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Build three first</h2>
+  <p class="sub">Order parts for three nodes and the gateway, print the fit test and one enclosure, and run these before ordering thirty. Each test says what the result means.</p>
+  <div class="tbl"><table>
+    <tr><th>Test</th><th>How</th><th>Pass</th><th>If not</th></tr>
+    <tr><td><b>AA supply</b></td><td>Run a node for a week from two AAs through the diode into the battery socket</td><td>No resets, the battery reading is sensible, range unchanged</td><td>Resets while transmitting: solder the lead to the 3V3 and GND holes instead of using the plug, which skips the board's regulator, then repeat the sleep current test. The diode stays.</td></tr>
+    <tr><td><b>Sleep current</b></td><td>Meter in series with the battery, node asleep</td><td>Under 25 µA</td><td>Over 60 µA means something stays powered: a firmware fix, found before thirty boards are bought. For scale, even 100 µA would still run about three years on a pair of cells.</td></tr>
+    <tr><td><b>Bucket</b></td><td>Drip 300 mL through over ten minutes, count tips. Repeat poured fast.</td><td>2.3 to 3.8 mL per tip, every tip counted</td><td>Outside that range: change <span class="mono">BK_HEAD_H</span> (taller ridge, more water per tip) and reprint the 6 g bucket. Water left clinging: sand the floor lengthwise with 600 grit.</td></tr>
+    <tr><td><b>Light window</b></td><td>Compare with a bare VEML7700 beside it at noon. Then tape over the window.</td><td>Steady ratio (expect 5 to 15%). Taped reading under 1% of untaped.</td><td>Light with the window taped means the walls leak. Raise the <span class="mono">TW_HEAD</span> wall thickness.</td></tr>
+    <tr><td><b>Temperature</b></td><td>48 hours next to the Market Garden Ambient station</td><td>Within 0.5 °C at night; note the sunny, calm-day error</td><td>A large sunny-day error means the shield needs more louvres (<span class="mono">SH_N</span>).</td></tr>
+    <tr><td><b>Range</b></td><td>Carry a node to the farthest planned spots, read signal at the gateway</td><td>10 dB or more above the floor</td><td>Raise the gateway antenna, or move from SF9 to SF10 in firmware.</td></tr>
+    <tr><td><b>Water</b></td><td>Hose from above and all sides for five minutes, then open the lid</td><td>Dry inside</td><td>Find the path before printing twenty-nine more.</td></tr>
+  </table></div>
+  <div class="note">
+    <p><b>Before deployment, run all thirty side by side for 48 hours.</b> That gives each node's temperature and humidity offset and its light factor against the group median, which is what makes differences between a greenhouse and a tree line trustworthy. Do the 300 mL bucket pour on each one and record mL per tip.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Assembly</h2>
+  <ol class="steps">
+    <li>Set six inserts with the iron: four in the body's lid ears from below, two in the bosses at the top rim.</li>
+    <li>Press a magnet into each end of the bucket's magnet wall, either face out, with a drop of superglue.</li>
+    <li>Hang the bucket in the funnel's cage, magnet wall toward the pod, and push the 2 × 30 mm pin through plate, bucket, plate. It should fall to either side on its own. Drop the funnel in and fit two M3 × 8 screws.</li>
+    <li>Solder three leads to the Hall switch and slide it up into the pocket on the dry side of the partition, flat face to the wall. Fix with a dab of silicone.</li>
+    <li>On the lid: AA holder in its pocket on foam tape, light sensor on the mast platform on foam tape, cable down the mast.</li>
+    <li>Solder the diode into the holder's + lead, then one of the board's plug leads. Solder the sensor and Hall leads to the board from the back (table above). Test, then conformal coat the board, masking the USB socket, both white sockets, the antenna connector and the buttons.</li>
+    <li>Plug the battery lead into the Vbat socket and lower the board onto its deck: metal shield up, USB socket at the open end, all the wiring underneath. Clip the antenna that came with the board onto its connector and hold it upright against the mast with a small cable tie.</li>
+    <li>Temperature board onto the carrier, cable up through the shield's top ring and the lid collar. Seal the collar hole with silicone.</li>
+    <li>Lay the cord in the body's groove, fit the cells, offer up the lid, put the shield's legs under the lid ears and fit four M3 × 12 screws.</li>
+    <li>Snap the carrier into the shield. Clamp to the post with a phone level across the funnel rim.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>What is not proven yet</h2>
+  <div class="tbl"><table>
+    <tr><th>Item</th><th>Status</th></tr>
+    <tr><td>The prints themselves</td><td>Sliced cleanly, never printed. The fit test covers the tight fits; the first body and funnel prove the rest.</td></tr>
+    <tr><td>Tip volume of 2.95 mL</td><td>A static balance model using the CAD mass and centre of gravity. It ignores surface tension and the water still arriving during the tip. Expect within about 25%, then calibrate each node.</td></tr>
+    <tr><td>Running the board from two AAs</td><td>Heltec rates the battery socket for 3.0 to 4.2 V. Two lithium AAs through the diode give about 2.7 to 3.3 V, so the board's 3.3 V regulator simply passes the battery through. Heltec's schematic shows no low-voltage cut-off, and every chip on the board runs below 2 V, but nobody has measured it. The AA supply and sleep current tests cover it.</td></tr>
+    <tr><td>Board deck in the lid</td><td>Drawn from Heltec's dimension drawing and photos; Heltec publishes no 3D model of the board. The deck piece in the fit test takes 20 minutes and proves it once a board is in hand.</td></tr>
+    <tr><td>Radiation shield accuracy</td><td>No published error for a printed shield of this size was found. Passive shields typically read 1 to 2 °C high in calm full sun. The 48 hour comparison measures it.</td></tr>
+    <tr><td>Light sensor board size</td><td>Adafruit does not publish the 4162's outline in its feed. The tower pocket assumes 17.8 × 16.6 mm. Measure the first one.</td></tr>
+    <tr><td>Heltec shipping, DigiKey price</td><td>The T114's $17.90 was read from Heltec's store on 27 Nov. It ships from China and the store shows shipping only at checkout. DigiKey blocks automated checks, so the Hall switch's $0.90 is from search results.</td></tr>
+    <tr><td>Gateway box</td><td>Drawn, checked in CAD and sliced, never printed. Its own 23 minute fit test covers the board seat, the antenna bulkhead hole and the cable opening. See the <a href="gateway-box.html">Gateway Box</a> sheet.</td></tr>
+    <tr><td>Node firmware</td><td>Ported to the T114 and compiles. Its packet code is the same file the server's tests check byte for byte. Never run on a board: sleep current, sensor reads, rain counting and radio range are all untested until hardware arrives.</td></tr>
+    <tr><td>Gateway firmware</td><td>Compiles cleanly. Never run on a board: WiFi, the display and the hand-off to Hermes are untested until hardware arrives.</td></tr>
+    <tr><td>Alerts and Hermes chat</td><td>Not built. Gateway-down and per-node frost pages, and a Hermes skill for questions like "how cold is the hoop house", are best added once real nodes are reporting so they can be tested without false pages.</td></tr>
+  </table></div>
+</section>
+
+<footer>
+  Sources: Heltec Mesh Node T114 datasheet rev 2.0, Rev. 2.0 schematic and pin map; Sensirion SHT4x datasheet v7.3; Vishay VEML7700 datasheet and application note; TI DRV5032 product page; 47 CFR 15.247; the buho29 open rain gauge notes for bucket lessons. Geometry, mass, clearances and the tip model come from the CAD in <span class="mono">~/Projects/microclimate-nodes/cad</span>; print times and filament weights from Bambu Studio 2.9 slicing the plates in <span class="mono">~/Projects/microclimate-nodes/print</span>.
+</footer>
+
+</div>
