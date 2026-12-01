@@ -76,21 +76,21 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
 <div class="wrap">
 
 <header>
-  <div class="eyebrow">Burger Family Farm · build sheet v4, board changed to the Heltec T114 · 27 Nov 2026</div>
+  <div class="eyebrow">Burger Family Farm · build sheet v7, plate 3 laid out again after a warped lid · 29 Nov 2026</div>
   <h1>Microclimate Field Nodes</h1>
   <p class="lede">Thirty identical stations that report air temperature, humidity, sunlight and water falling on them (rain or sprinklers) every five minutes over LoRa. Each runs for years on two lithium AA cells. One printed ASA enclosure, about 120 mm across, clamps to any post. The print plates are sliced and ready; this sheet has the parts, the order to print in, and what it takes to receive and record the data.</p>
 </header>
 
 <section class="callout">
   <h3>The board is now the Heltec Mesh Node T114</h3>
-  <p>Heltec discontinued the CubeCell this sheet was first drawn around, so on 27 Nov the node moved to Heltec's own successor: the <a href="https://heltec.org/project/mesh-node-t114">Mesh Node T114</a>, bare board, 915 MHz, no display, $17.90. The firmware is ported and compiles, the lid has a new seat for it, and plate A and the fit test are re-sliced. If you printed a lid before 27 Nov, reprint it. Nothing else changed: sensors, rain switch, cells, hardware, the gateway and the Hermes side are as they were.</p>
+  <p>Heltec discontinued the CubeCell this sheet was first drawn around, so on 27 Nov the node moved to Heltec's own successor: the <a href="https://heltec.org/project/mesh-node-t114">Mesh Node T114</a>, bare board, 915 MHz, no display, $17.90. The firmware is ported and compiles, the lid has a new seat for it, and the plates are re-sliced. If you printed a lid before 27 Nov, reprint it. Nothing else changed: sensors, rain switch, cells, hardware, the gateway and the Hermes side are as they were.</p>
 </section>
 
 <div class="stats">
   <div class="stat"><b>$44</b><span>per node, filament included</span></div>
-  <div class="stat"><b>$1,560</b><span>30 nodes, gateway and supplies, in whole packs</span></div>
+  <div class="stat"><b>$1,570</b><span>30 nodes, gateway and supplies, in whole packs</span></div>
   <div class="stat"><b>12.1 h</b><span>print time per node, two plates (sliced)</span></div>
-  <div class="stat"><b>293 g</b><span>white ASA per node, no supports (sliced)</span></div>
+  <div class="stat"><b>295 g</b><span>white ASA per node, no supports (sliced)</span></div>
   <div class="stat"><b>0.3 mm</b><span>rain per bucket tip (2.95 mL, modelled)</span></div>
 </div>
 
@@ -108,29 +108,32 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
 
 <section>
   <h2>Print files, ready to go</h2>
-  <p class="sub">Three sliced Bambu Studio projects are in <span class="mono">~/Projects/microclimate-nodes/print/</span>. They were sliced with Bambu Studio 2.9 for the P2S, 0.4 mm nozzle, Generic ASA on the textured PEI plate. Open one, choose the ASA spool, and print. The figures below are the slicer's own.</p>
+  <p class="sub">Every print is in one Bambu Studio project, <span class="mono">microclimate_nodes.3mf</span>, with a named plate for each job. It is in <span class="mono">~/Projects/microclimate-nodes/print/</span> and in Proton Drive under 3D Printing / Microclimate field nodes / Print ready. Open it, choose the ASA spool, pick a plate, press Slice plate and then Print plate. It was sliced with Bambu Studio 2.9 for the P2S, 0.4 mm nozzle, Generic ASA on the textured PEI plate. The figures below are the slicer's own.</p>
   <div class="tbl"><table>
-    <tr><th>Order</th><th>File</th><th>What is on it</th><th class="n">Time</th><th class="n">ASA</th></tr>
-    <tr><td>1</td><td class="mono">fit_test.3mf</td><td>Nine small pieces: cuts of the real parts that prove the fits, plus a real bucket and carrier</td><td class="n">1.8 h</td><td class="n">38 g</td></tr>
-    <tr><td>2</td><td class="mono">node_plate_B.3mf</td><td>Funnel and radiation shield, with a 6 mm outer brim</td><td class="n">5.1 h</td><td class="n">104 g</td></tr>
-    <tr><td>3</td><td class="mono">node_plate_A.3mf</td><td>Body, lid with mast, bucket, sensor carrier, leaf screen</td><td class="n">7.0 h</td><td class="n">188 g</td></tr>
-    <tr class="total"><td colspan="3">One node (plates A and B)</td><td class="n">12.1 h</td><td class="n">293 g</td></tr>
-    <tr class="total"><td colspan="3">Thirty nodes: 60 plates</td><td class="n">362 h</td><td class="n">8.8 kg</td></tr>
+    <tr><th>Plate</th><th>Name in the file</th><th>What is on it</th><th class="n">Time</th><th class="n">ASA</th></tr>
+    <tr><td>1</td><td>Node fit test</td><td>Nine small pieces: cuts of the real parts that prove the fits, plus a real bucket and carrier. Print this first.</td><td class="n">1.8 h</td><td class="n">39 g</td></tr>
+    <tr><td>2</td><td>Node: funnel + shield</td><td>Funnel and radiation shield, with a 6 mm outer brim</td><td class="n">5.1 h</td><td class="n">104 g</td></tr>
+    <tr><td>3</td><td>Node: body + lid</td><td>Body, lid with mast (6 mm outer brim on the lid), bucket, sensor carrier, leaf screen</td><td class="n">7.1 h</td><td class="n">191 g</td></tr>
+    <tr><td>4</td><td>Gateway fit test</td><td>Three small cuts of the gateway box and both sizes of gland halves (see the <a href="gateway-box.html">Gateway Box</a> sheet)</td><td class="n">0.8 h</td><td class="n">16 g</td></tr>
+    <tr><td>5</td><td>Gateway box</td><td>Gateway body, lid with the board mast and the PoE splitter cradle, gland halves</td><td class="n">5.1 h</td><td class="n">137 g</td></tr>
+    <tr class="total"><td colspan="3">One node (plates 2 and 3)</td><td class="n">12.1 h</td><td class="n">295 g</td></tr>
+    <tr class="total"><td colspan="3">Thirty nodes: plates 2 and 3, thirty times each</td><td class="n">364 h</td><td class="n">8.9 kg</td></tr>
   </table></div>
   <div class="figs">
-    <figure><div class="plate"><img src="img/plate-a.png" alt="Plate A seen from above"></div><figcaption>Plate A from above: lid, body, leaf screen, bucket and carrier.</figcaption></figure>
-    <figure><div class="plate"><img src="img/plate-b.png" alt="Plate B"></div><figcaption>Plate B: shield (printed upside down on its top ring and four leg pads) and funnel (rim down).</figcaption></figure>
+    <figure><div class="plate"><img src="img/plate-2.png" alt="Plate 2 seen from above"></div><figcaption>Plate 2: funnel (rim down) and shield (printed upside down on its top ring and four leg pads).</figcaption></figure>
+    <figure><div class="plate"><img src="img/plate-3.png" alt="Plate 3 seen from above"></div><figcaption>Plate 3 from above: lid, body, leaf screen, bucket and carrier.</figcaption></figure>
   </div>
   <div class="two">
     <div>
-      <h3>Settings baked into the files</h3>
-      <p>0.2 mm layers, 4 walls with the Arachne wall generator (it fills the 1.0 to 1.6 mm walls solid, where the stock setting would leave a seam down the middle), 5 top and bottom layers, 15% gyroid, no supports, nozzle 260 °C, bed 90 °C. If the spool is Bambu's own ASA, switch the filament preset to it and re-slice.</p>
-      <p>Close the door, leave the aux fan off, dry the filament, and let the chamber warm for ten minutes before plate A: the P2S chamber is not heated and owners report corner lifting on large ASA parts started cold.</p>
+      <h3>Settings baked into the file</h3>
+      <p>0.2 mm layers, 4 walls with the Arachne wall generator (it fills the 1.0 to 1.6 mm walls solid, where the stock setting would leave a seam down the middle), 5 top and bottom layers, 15% gyroid, no supports, nozzle 260 °C, bed 100 °C (the figure in Bambu's own ASA preset for this printer; the generic preset says 90), and nozzle clumping detection on, which Bambu Studio recommends for ASA. Every plate is laid out clear of the strip at the back of the bed that the printer uses for that check. The funnel, the shield and both lids carry their own wide-brim setting, and the lids print as a solid plate. If the spool is Bambu's own ASA, switch the filament preset to it and re-slice.</p>
+      <p>Close the door, leave the aux fan off, dry the filament, and let the chamber warm for ten minutes before plate 3: the P2S chamber is not heated and owners report corner lifting on large ASA parts started cold.</p>
     </div>
     <div>
       <h3>What the slicer checked, and what it cannot</h3>
-      <p>All three plates slice with no supports and no warnings. Its first pass flagged the shield's wide windows as unprintable overhangs, which is what led to the narrower windows.</p>
-      <p>Nothing has been printed yet. That is what the fit test is for: 38 g and under two hours before committing seven hours to a body. Buy 10 kg of white ASA for the full run.</p>
+      <p>All five plates slice with no supports and no warnings. Its first pass flagged the shield's wide windows as unprintable overhangs, which is what led to the narrower windows.</p>
+      <p>Printing started on 29 Nov 2026. The first try at plate 3 lifted a corner of the lid early in the print: the lid sat in the front left corner of the bed with no brim, and its 2.4 mm plate had a thin sparse core capped by a layer printed with the fan at 80%. The plate was changed that day: the lid sits 22 mm in from the edge, has a 6 mm brim, prints solid, and the bed runs at 100 °C. That layout has not been printed yet.</p>
+      <p>The fit test is 39 g and under two hours before committing seven hours to a body. Buy 10 kg of white ASA for the full run.</p>
     </div>
   </div>
   <h3>The fit test: what each piece proves</h3>
@@ -144,7 +147,7 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
     <tr><td>Shield ring and carrier</td><td>The carrier pushes in, clicks, and holds when shaken. It comes out with a firm pull.</td><td>Too loose or too tight: change <span class="mono">SNAP_H</span> by 0.2 mm.</td></tr>
     <tr><td>Bucket</td><td>The 5 × 2 mm magnets press into the end pockets. The 2 mm pin spins freely in the hub.</td><td>Adjust <span class="mono">MAG_D</span> or <span class="mono">PIN_D</span> clearance.</td></tr>
   </table></div>
-  <p class="sub">Every name above is a number in <span class="mono">cad/params.py</span>. After a change, <span class="mono">cad/build.py</span> regenerates the parts and <span class="mono">print/make_plates.py</span> re-slices all three plates in about a minute.</p>
+  <p class="sub">Every name above is a number in <span class="mono">cad/params.py</span>. After a change, <span class="mono">cad/build.py</span> regenerates the parts and <span class="mono">print/make_plates.py</span> re-slices all five plates in about a minute.</p>
 </section>
 
 <section>
@@ -200,7 +203,7 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
     </g>
     <g fill="var(--muted)" font-size="12.5">
       <text x="24" y="88">Heltec T114, asleep</text><text x="24" y="106">99.9% of the time</text>
-      <text x="264" y="88">Heltec WiFi LoRa 32 V3</text><text x="264" y="106">on farm WiFi, USB power</text>
+      <text x="264" y="88">Heltec WiFi LoRa 32 V3</text><text x="264" y="106">on farm WiFi, PoE power</text>
       <text x="504" y="88">ingest script, SQLite,</text><text x="504" y="106">calibration, frost pages</text>
       <text x="764" y="88">Prometheus scrape of :9182,</text><text x="764" y="106">Grafana map and history</text>
       <text x="186" y="34">LoRa 915 MHz</text><text x="186" y="150">22-byte packet</text>
@@ -210,15 +213,16 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
   </div>
   <div class="two">
     <div>
-      <h3>To buy: about $48, once</h3>
+      <h3>To buy: about $63, once</h3>
       <div class="tbl"><table>
         <tr><th>Item</th><th class="n">Cost</th></tr>
         <tr><td><a href="https://store.rokland.com/products/heltec-wifi-lora-32v3">Heltec WiFi LoRa 32 V3, 915 MHz</a>. The gateway: it listens on the nodes' channel all the time and forwards each packet over WiFi. <span class="tag live">live</span></td><td class="n">$26.97</td></tr>
         <tr><td>ALFA AOA-915-5ACM outdoor antenna (Rokland), the one already picked for it</td><td class="n">$14.97</td></tr>
         <tr><td>U.FL to N-female bulkhead lead, 12 in (Rokland), through the wall of the gateway's box</td><td class="n">$6.47</td></tr>
-        <tr><td>A USB power supply and a spot with farm WiFi, as high as is practical</td><td class="n">on hand</td></tr>
+        <tr><td><a href="https://www.amazon.com/dp/B087F4QCTR">UCTRONICS U6115 PoE splitter</a>, USB-C 5 V. Sits inside the gateway's box, so one Ethernet cable powers it on a pole or roof mast.</td><td class="n">$14.99</td></tr>
+        <tr><td>An outdoor Ethernet cable from a PoE switch port (802.3af), and a spot with farm WiFi, as high as is practical</td><td class="n">on hand</td></tr>
       </table></div>
-      <p class="sub" style="margin-top:10px">One gateway should cover the farm; the range test confirms it. If one corner is dead, a second $27 gateway feeds the same place and duplicates are dropped. Its printed weather box has its own sheet: <a href="gateway-box.html">Gateway Box</a> (one plate, 3.6 h, 95 g).</p>
+      <p class="sub" style="margin-top:10px">One gateway should cover the farm; the range test confirms it. If one corner is dead, a second $27 gateway feeds the same place and duplicates are dropped. The gateway is powered over its Ethernet cable but still sends readings over WiFi, so check the WiFi figure on its screen where it will sit before fixing the mast. Its printed weather box has its own sheet: <a href="gateway-box.html">Gateway Box</a> (plates 4 and 5 of the print file; the box is 5.1 h and 137 g).</p>
     </div>
     <div>
       <h3>Software: built, waiting for hardware</h3>
@@ -289,8 +293,8 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
     <tr><td>Pivot pin</td><td><a href="https://www.amazon.com/dp/B0F6CWQQ95">Stainless dowel pin 2 × 30 mm</a>, 50 for $6.79</td><td class="n">1</td><td class="n">$0.14</td><td class="n">$0.14</td><td><span class="tag live">live</span></td></tr>
     <tr><td>Lid seal</td><td><a href="https://www.amazon.com/dp/B0DNT7VWFS">Silicone foam cord 2 mm</a>, 8.5 m for $8.39, 0.45 m per node</td><td class="n">1</td><td class="n">$0.44</td><td class="n">$0.44</td><td><span class="tag live">live</span></td></tr>
     <tr><td>Clamps</td><td><a href="https://www.amazon.com/dp/B091YTHC3F">All-stainless hose clamp, SAE #20</a>, 16 for $15.99. Fits a ½ in EMT stake; buy SAE #28 for T-posts.</td><td class="n">2</td><td class="n">$1.00</td><td class="n">$2.00</td><td><span class="tag live">live</span></td></tr>
-    <tr><td>Filament</td><td><a href="https://www.amazon.com/dp/B09DKN3S9J">Polymaker ASA, white</a>, $23.99 per kg, 293 g per node (sliced)</td><td class="n"></td><td class="n"></td><td class="n">$7.03</td><td><span class="tag live">live</span></td></tr>
-    <tr class="total"><td colspan="4">One node</td><td class="n">$44.30</td><td></td></tr>
+    <tr><td>Filament</td><td><a href="https://www.amazon.com/dp/B09DKN3S9J">Polymaker ASA, white</a>, $23.99 per kg, 295 g per node (sliced)</td><td class="n"></td><td class="n"></td><td class="n">$7.08</td><td><span class="tag live">live</span></td></tr>
+    <tr class="total"><td colspan="4">One node</td><td class="n">$44.35</td><td></td></tr>
   </table></div>
 
   <div class="two">
@@ -298,26 +302,26 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
       <h3>One-time items</h3>
       <div class="tbl"><table>
         <tr><th>Item</th><th class="n">Cost</th></tr>
-        <tr><td>Gateway board, antenna and bulkhead lead (section above)</td><td class="n">$48</td></tr>
+        <tr><td>Gateway board, antenna, bulkhead lead and PoE splitter (section above)</td><td class="n">$63</td></tr>
         <tr><td><a href="https://www.amazon.com/dp/B07B8RY7M6">MG Chemicals 419D</a> conformal coating, 55 mL</td><td class="n">$33</td></tr>
         <tr><td><a href="https://www.amazon.com/dp/B0063U2RT8">ASI 388</a> electronics-grade silicone, for the cable hole and the Hall switch</td><td class="n">$13</td></tr>
         <tr><td><a href="https://www.amazon.com/dp/B01BT0A6MG">3M VHB 5952</a> foam tape and <a href="https://www.amazon.com/dp/B0C9MB4DTY">26 AWG silicone wire</a></td><td class="n">$21</td></tr>
         <tr><td><a href="https://www.amazon.com/dp/B0DP51DDF7">ruthex insert tips</a> for the soldering iron (900M / T18 irons only)</td><td class="n">$14</td></tr>
         <tr><td><a href="https://www.amazon.com/dp/B0FKMWSD21">Self-fusing silicone tape</a> for the gateway's antenna joint</td><td class="n">$12</td></tr>
-        <tr class="total"><td>One-time</td><td class="n">$140</td></tr>
+        <tr class="total"><td>One-time</td><td class="n">$155</td></tr>
       </table></div>
     </div>
     <div>
       <h3>Project totals</h3>
       <div class="tbl"><table>
         <tr><th>Cart, in whole packs, before shipping and tax</th><th class="n">Cost</th></tr>
-        <tr><td>Amazon: cells, holders, hardware, supplies and 10 kg of ASA</td><td class="n">$600</td></tr>
+        <tr><td>Amazon: cells, holders, hardware, supplies, the PoE splitter and 10 kg of ASA</td><td class="n">$615</td></tr>
         <tr><td>Heltec: 30 boards (two spares add $36)</td><td class="n">$537</td></tr>
         <tr><td>Adafruit: 30 of each sensor and cable</td><td class="n">$340</td></tr>
         <tr><td>Rokland: gateway board, antenna and lead</td><td class="n">$48</td></tr>
         <tr><td>DigiKey: 35 Hall switches</td><td class="n">about $32</td></tr>
-        <tr class="total"><td>Everything for 30 nodes</td><td class="n">about $1,560</td></tr>
-        <tr><td>Prototype order: 3 nodes, the gateway, one pack of each Amazon item, 1 kg of ASA. Every item in it is part of the full order.</td><td class="n">about $370</td></tr>
+        <tr class="total"><td>Everything for 30 nodes</td><td class="n">about $1,570</td></tr>
+        <tr><td>Prototype order: 3 nodes, the gateway, one pack of each Amazon item, 1 kg of ASA. Every item in it is part of the full order.</td><td class="n">about $380</td></tr>
       </table></div>
       <p class="sub" style="margin-top:10px">Posts are extra if you do not use existing T-posts: one 10 ft stick of ½ in EMT (<a href="https://www.homedepot.com/p/1-2-in-x-10-ft-Electric-Metallic-Tube-EMT-Conduit-853428/100400405">$8.38 at Home Depot</a>) makes two 5 ft stakes. Order 10% spares of the small parts.</p>
     </div>
@@ -388,14 +392,14 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
   <h2>What is not proven yet</h2>
   <div class="tbl"><table>
     <tr><th>Item</th><th>Status</th></tr>
-    <tr><td>The prints themselves</td><td>Sliced cleanly, never printed. The fit test covers the tight fits; the first body and funnel prove the rest.</td></tr>
+    <tr><td>The prints themselves</td><td>Printing started on 29 Nov 2026. The lid warped on the first try at plate 3 and the plate was laid out again (see Print files above); that layout has not been printed yet. The fit test covers the tight fits; the first body and funnel prove the rest.</td></tr>
     <tr><td>Tip volume of 2.95 mL</td><td>A static balance model using the CAD mass and centre of gravity. It ignores surface tension and the water still arriving during the tip. Expect within about 25%, then calibrate each node.</td></tr>
     <tr><td>Running the board from two AAs</td><td>Heltec rates the battery socket for 3.0 to 4.2 V. Two lithium AAs through the diode give about 2.7 to 3.3 V, so the board's 3.3 V regulator simply passes the battery through. Heltec's schematic shows no low-voltage cut-off, and every chip on the board runs below 2 V, but nobody has measured it. The AA supply and sleep current tests cover it.</td></tr>
     <tr><td>Board deck in the lid</td><td>Drawn from Heltec's dimension drawing and photos; Heltec publishes no 3D model of the board. The deck piece in the fit test takes 20 minutes and proves it once a board is in hand.</td></tr>
     <tr><td>Radiation shield accuracy</td><td>No published error for a printed shield of this size was found. Passive shields typically read 1 to 2 °C high in calm full sun. The 48 hour comparison measures it.</td></tr>
     <tr><td>Light sensor board size</td><td>Adafruit does not publish the 4162's outline in its feed. The tower pocket assumes 17.8 × 16.6 mm. Measure the first one.</td></tr>
     <tr><td>Heltec shipping, DigiKey price</td><td>The T114's $17.90 was read from Heltec's store on 27 Nov. It ships from China and the store shows shipping only at checkout. DigiKey blocks automated checks, so the Hall switch's $0.90 is from search results.</td></tr>
-    <tr><td>Gateway box</td><td>Drawn, checked in CAD and sliced, never printed. Its own 23 minute fit test covers the board seat, the antenna bulkhead hole and the cable opening. See the <a href="gateway-box.html">Gateway Box</a> sheet.</td></tr>
+    <tr><td>Gateway box</td><td>Drawn, checked in CAD and sliced, never printed. Redrawn on 29 Nov to take its power over Ethernet. Its own 50 minute fit test (plate 4) covers the board seat, the splitter cradle, the antenna bulkhead hole and the cable opening. See the <a href="gateway-box.html">Gateway Box</a> sheet.</td></tr>
     <tr><td>Node firmware</td><td>Ported to the T114 and compiles. Its packet code is the same file the server's tests check byte for byte. Never run on a board: sleep current, sensor reads, rain counting and radio range are all untested until hardware arrives.</td></tr>
     <tr><td>Gateway firmware</td><td>Compiles cleanly. Never run on a board: WiFi, the display and the hand-off to Hermes are untested until hardware arrives.</td></tr>
     <tr><td>Alerts and Hermes chat</td><td>Not built. Gateway-down and per-node frost pages, and a Hermes skill for questions like "how cold is the hoop house", are best added once real nodes are reporting so they can be tested without false pages.</td></tr>

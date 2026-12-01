@@ -9,7 +9,7 @@ Each node is one printed ASA enclosure about 120 mm across that clamps to a post
 </p>
 
 > [!IMPORTANT]
-> **Status on 28 Nov 2026: designed and sliced, not yet built.** The enclosures slice cleanly, both firmwares compile, and the receive side passes its 20 tests and is installed on Hermes, waiting for a first packet. Nothing has been printed and no firmware has run on a board. See [What is not proven yet](#what-is-not-proven-yet).
+> **Status on 29 Nov 2026: printing has started, nothing assembled yet.** The enclosures slice cleanly, both firmwares compile, and the receive side passes its 20 tests and is installed on Hermes, waiting for a first packet. The first plate printed cleanly; the first try at plate 3 lifted a corner of the lid, and the plate was changed for it (see [Slice the plates](#slice-the-plates)). No firmware has run on a board. See [What is not proven yet](#what-is-not-proven-yet).
 
 ## At a glance
 
@@ -21,8 +21,8 @@ Each node is one printed ASA enclosure about 120 mm across that clamps to a post
 | **Reporting** | Every 5 minutes, every minute while the bucket is tipping |
 | **Radio** | LoRa at 918.0 MHz, every node straight to one gateway (a star, not a mesh) |
 | **Power** | 2 x Energizer Ultimate Lithium AA, about 0.8 mAh a day by estimate |
-| **Cost** | $44.30 per node with filament; about $1,560 for 30 nodes, the gateway and supplies |
-| **Printing** | 12.1 hours and 293 g of white ASA per node, two plates, no supports |
+| **Cost** | $44.35 per node with filament; about $1,570 for 30 nodes, the gateway and supplies |
+| **Printing** | 12.1 hours and 295 g of white ASA per node, two plates, no supports |
 
 ## How it works
 
@@ -66,7 +66,7 @@ Nodes send raw sensor values and a running count of bucket tips. Calibration liv
 | **Shield** | Roof cone and five louvres around the temperature and humidity sensor. |
 | **Carrier** | Snaps into the bottom of the shield and holds the sensor board. Swap a sensor without opening the pod. |
 
-The gateway box is three more parts (`gw_body`, `gw_lid`, and a two-half cable gland) that reuse the node's lid joint and post saddle.
+The gateway box is three more parts (`gw_body`, `gw_lid`, and a two-half cable gland) that reuse the node's lid joint and post saddle. It is powered over its Ethernet cable: a small PoE splitter stands in the box beside the board, so the gateway can sit on a pole or roof mast with no outlet nearby. It still sends readings over WiFi.
 
 ## What is in the repository
 
@@ -103,23 +103,24 @@ To change the design, edit a number in `params.py` and run `build.py` again. Eve
 
 ## Slice the plates
 
-`print/make_plates.py` and `print/make_gateway_plate.py` drive Bambu Studio's command line and write one sliced project per plate. Open a project in Bambu Studio and press Print.
+`print/make_plates.py` drives Bambu Studio's command line and writes one project, `print/microclimate_nodes.3mf`, with a named plate for each print job. Open it in Bambu Studio, pick a plate, press Slice plate and then Print plate.
 
 ```bash
 cd print
-python3 make_plates.py            # fit_test, node_plate_A, node_plate_B
-python3 make_gateway_plate.py     # gateway_fit_test, gateway_plate
+python3 make_plates.py
 ```
 
-| Plate | Parts | Time | ASA |
-|---|---|---|---|
-| `fit_test` | Small cuts of every tight fit. Print this first. | 1.8 h | 39 g |
-| `node_plate_A` | body, lid, bucket, carrier, screen | 7.0 h | 189 g |
-| `node_plate_B` | funnel, shield | 5.1 h | 104 g |
-| `gateway_fit_test` | roof, rail and slot cuts, cable gland | 0.4 h | 6 g |
-| `gateway_plate` | gateway body, lid, cable gland | 3.6 h | 95 g |
+| Plate | Name | Parts | Time | ASA |
+|---|---|---|---|---|
+| 1 | Node fit test | Small cuts of every tight fit. Print this first. | 1.8 h | 39 g |
+| 2 | Node: funnel + shield | funnel, shield (6 mm outer brim) | 5.1 h | 104 g |
+| 3 | Node: body + lid | body, lid (6 mm outer brim, solid plate), bucket, carrier, screen | 7.1 h | 191 g |
+| 4 | Gateway fit test | roof, rail and cradle cuts, cable gland in two sizes | 0.8 h | 16 g |
+| 5 | Gateway box | gateway body, lid with board mast and PoE splitter cradle, cable gland | 5.1 h | 137 g |
 
-Settings are Bambu Studio's own presets for the P2S with a 0.4 mm nozzle, 0.20 mm layers and Generic ASA, changed to Arachne walls, 4 wall loops and no supports. The times and weights are the slicer's own and are recorded in `print/plates.json` and `print/gateway_plates.json`.
+One node is plates 2 and 3. Settings are Bambu Studio's own presets for the P2S with a 0.4 mm nozzle, 0.20 mm layers and Generic ASA, changed to Arachne walls, 4 wall loops, no supports, nozzle clumping detection on and the bed at 100 °C (the figure in Bambu's own ASA preset for this printer; Generic ASA says 90). Every part has a fixed place in `make_plates.py`, clear of the P2S's clumping-detection strip.
+
+Wide flat parts warp in ASA. The first print of the node lid lifted at a corner: it sat in the front left corner of the bed with no brim, and the slicer had put a thin sparse core inside its 2.4 mm plate, capped by a layer printed with the fan at 80%. The lids now sit at least 20 mm from the bed edge, carry a 6 mm outer brim and print as a solid plate (7 bottom layers on those two parts). Start plate 3 with the door shut and the chamber warm. The times and weights are the slicer's own and are recorded in `print/plates.json`; `print/plate_layout.py` draws each plate's first layer against the strip.
 
 ## Build and flash the firmware
 
@@ -228,7 +229,7 @@ No secret is in this repository. The two `secrets.h` files are ignored by git, a
 
 ## Parts and cost
 
-One node costs $44.30 at the prices read on 27 Nov 2026: $17.90 for the board, about $11 for the two sensors and their cable, about $4 for cells, holder and diode, about $4 for the Hall switch, magnets, lid seal, clamps and stainless hardware, and $7 of filament. Thirty nodes, the gateway and supplies bought in whole packs come to about $1,560 before shipping and tax. A three-node prototype order is about $370, and everything in it is part of the full order.
+One node costs $44.35 at the prices read on 27 Nov 2026: $17.90 for the board, about $11 for the two sensors and their cable, about $4 for cells, holder and diode, about $4 for the Hall switch, magnets, lid seal, clamps and stainless hardware, and $7 of filament. Thirty nodes, the gateway with its PoE splitter and supplies bought in whole packs come to about $1,570 before shipping and tax. A three-node prototype order is about $380, and everything in it is part of the full order.
 
 The exact items, sellers and links are in the build guide.
 
@@ -236,7 +237,7 @@ The exact items, sellers and links are in the build guide.
 
 | Item | Where it stands |
 |---|---|
-| The prints | Sliced cleanly, never printed. The fit test covers the tight fits. |
+| The prints | Printing started on 29 Nov 2026. Plate 3 warped on its first try and was laid out again; the new layout has not been printed yet. The fit test covers the tight fits. |
 | Firmware on hardware | Both compile. Neither has run on a board, so sleep current, sensors and radio range are unmeasured. |
 | Running the T114 from two AAs | The cells give about 2.7 to 3.3 V through the diode, below the 3.0 to 4.2 V the battery socket is rated for. Expected to work, not measured. |
 | Tip volume | 2.95 mL per tip comes from a static balance model. Expect within about 25%, then calibrate each node. |
