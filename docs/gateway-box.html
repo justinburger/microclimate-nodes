@@ -75,16 +75,16 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
 <div class="wrap">
 
 <header>
-  <div class="eyebrow">Burger Family Farm · microclimate field nodes · gateway · 26 Nov 2026</div>
+  <div class="eyebrow">Burger Family Farm · microclimate field nodes · gateway · 29 Nov 2026</div>
   <h1>Gateway Box</h1>
-  <p class="lede">A printed ASA weather box for the gateway. It holds the Heltec WiFi LoRa 32 V3, carries the antenna on its roof, takes a USB cable through its floor and clamps to the top of a pole. It uses the field node's lid joint, screws and saddle, so nothing new has to be learned or bought beyond the antenna and its lead. Drawn, checked in CAD and sliced. Not printed yet.</p>
+  <p class="lede">A printed ASA weather box for the gateway. It holds the Heltec WiFi LoRa 32 V3 and a small PoE splitter, carries the antenna on its roof, and clamps to the top of a pole or a roof mast. One Ethernet cable through its floor powers it, so it can go as high as the cable reaches with no outlet nearby. Readings still travel over WiFi. It uses the field node's lid joint, screws and saddle. Redrawn for PoE on 29 Nov, checked in CAD and sliced. Not printed yet.</p>
 </header>
 
 <div class="stats">
-  <div class="stat"><b>3.6 h</b><span>print time, one plate (sliced)</span></div>
-  <div class="stat"><b>95 g</b><span>white ASA, no supports (sliced)</span></div>
-  <div class="stat"><b>63 × 47</b><span>mm body, 120 mm tall, 305 mm to the antenna tip</span></div>
-  <div class="stat"><b>23 min</b><span>fit test to print first, 5 g</span></div>
+  <div class="stat"><b>5.1 h</b><span>print time, plate 5 (sliced)</span></div>
+  <div class="stat"><b>137 g</b><span>white ASA, no supports (sliced)</span></div>
+  <div class="stat"><b>80 × 47</b><span>mm body, 152 mm tall, 337 mm to the antenna tip</span></div>
+  <div class="stat"><b>50 min</b><span>fit test to print first, plate 4, 16 g</span></div>
 </div>
 
 <section>
@@ -93,51 +93,53 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
     <figure>
       <div class="plate">
         <img src="img/gw-exploded.png" alt="Exploded view of the gateway box: antenna and body lifted off the lid, which carries the board on a mast">
-        <span class="pin" style="left:33%;top:22.6%">1</span>
-        <span class="pin" style="left:61%;top:39.4%">2</span>
-        <span class="pin" style="left:17%;top:52%">3</span>
-        <span class="pin" style="left:67%;top:71.5%">4</span>
-        <span class="pin" style="left:81%;top:86%">5</span>
-        <span class="pin" style="left:73%;top:93.5%">6</span>
+        <span class="pin" style="left:55%;top:22.5%">1</span>
+        <span class="pin" style="left:55%;top:37.1%">2</span>
+        <span class="pin" style="left:34.7%;top:50.5%">3</span>
+        <span class="pin" style="left:56.5%;top:77.6%">4</span>
+        <span class="pin" style="left:44.5%;top:73.6%">5</span>
+        <span class="pin" style="left:40.8%;top:89.5%">6</span>
+        <span class="pin" style="left:52.9%;top:93.8%">7</span>
       </div>
-      <figcaption>Rendered from the CAD model, seen from the pole side. The antenna, bulkhead, board and plug are stand-ins for the bought parts.</figcaption>
+      <figcaption>Rendered from the CAD model, seen from the pole side. The antenna, bulkhead, board, splitter and plugs are stand-ins for the bought parts.</figcaption>
     </figure>
     <ol class="parts">
       <li><div><b>Antenna</b><span>ALFA AOA-915-5ACM, 180 mm tall. It screws straight onto the bulkhead, so there is no coax run to lose signal in and no separate bracket.</span></div></li>
-      <li><div><b>Bulkhead lead</b><span>The U.FL to N-female lead goes up through a 16.4 mm hole in the roof from inside. Its O-ring seals against the inside of the roof and the washer and nut go on outside. The roof is 3.2 mm thick.</span></div></li>
+      <li><div><b>Bulkhead lead</b><span>The U.FL to N-female lead goes up through a 16.4 mm hole in the roof from inside. Its O-ring seals against the inside of the roof and the washer and nut go on outside. The roof is 3.2 mm thick. The hole sits over the board, clear of the splitter and its leads.</span></div></li>
       <li><div><b>Body</b><span>A bell with no seam above the floor. The pole saddle with its two clamp tunnels is the node's. It prints roof down, which makes the O-ring's seat a smooth top surface instead of a bridged one.</span></div></li>
-      <li><div><b>Board</b><span>Slides down two rails by its long edges, USB end down, and seats on its own corner cuts. No screws and nothing to solder: leave the pin headers off, because the rails hold the edges where they would go. One zip tie through the rails above it stops it lifting.</span></div></li>
-      <li><div><b>Lid and mast</b><span>The node's joint: tongue, groove, 2 mm cord and four M3 × 12 screws into inserts. The mast stands the board on the side away from the pole, where its WiFi antenna has the clearest view. 50 mm of room under the board takes any USB-C plug and its boot.</span></div></li>
-      <li><div><b>Cable gland</b><span>Two identical printed halves. The plug passes up through a 14.5 × 9 mm opening in the lid, the halves close round the cable in that opening, and a zip tie underneath clamps them. A pull on the cable stops at the gland, not at the board's socket.</span></div></li>
+      <li><div><b>Board</b><span>Stands in two rails by its long edges, USB end up, resting on the two shoulders beside its narrow antenna tip. No screws and nothing to solder: leave the pin headers off, because the rails hold the edges where they would go. A small tie through the window in each rail stops it lifting.</span></div></li>
+      <li><div><b>PoE splitter</b><span>UCTRONICS U6115. It turns the power on the Ethernet cable into 5 V on a USB-C plug. It stands in a three-sided cradle beside the board, jack down, on two ledges that leave the jack clear, held by one tie. Its USB-C lead reaches over into the top of the board. Its second lead, a spare Ethernet plug, is not used and tucks in beside it.</span></div></li>
+      <li><div><b>Lid, mast and cradle</b><span>The node's joint: tongue, groove, 2 mm cord and four M3 × 12 screws into inserts. Board and splitter stand side by side on it, and the whole loaded lid slides up into the body with 1.4 mm to spare each side.</span></div></li>
+      <li><div><b>Cable gland</b><span>Two identical printed halves. The Ethernet plug passes up through a 17 × 10 mm opening in the lid, straight under the splitter's jack. The halves close round the cable in that opening and a zip tie underneath clamps them. The plate has two sizes: one for 5.0 to 5.8 mm cable, one for 6.0 to 6.8 mm.</span></div></li>
     </ol>
   </div>
   <div class="figs">
-    <figure><div class="plate"><img src="img/gw-section.png" alt="Section through the middle of the box"></div>
-      <figcaption>Section through the middle, pole on the right. The plug hangs straight under the board and leaves through the gland. The bulkhead's flange sits under the roof, clear of the mast.</figcaption></figure>
-    <figure><div class="plate"><img src="img/gw-lid.png" alt="The lid with the board in its rails and the USB cable through the gland"></div>
+    <figure><div class="plate"><img src="img/gw-section.png" alt="The box with its pole-side wall cut away, showing the splitter and the board side by side"></div>
+      <figcaption>The pole-side wall cut away. Left: the splitter on its ledges, with the Ethernet cable coming straight up into it through the gland. Right: the board, USB end up, with the splitter's USB-C plug in it. The antenna bulkhead sits over the board.</figcaption></figure>
+    <figure><div class="plate"><img src="img/gw-lid.png" alt="The lid with the splitter in its cradle, the board in its rails and the Ethernet cable through the gland"></div>
       <figcaption>The loaded lid. The whole thing drops out on four screws with the antenna lead still attached: the 12 in lead gives it about 200 mm of slack.</figcaption></figure>
     <figure><div class="plate"><img src="img/gw-pole.png" alt="The pole side of the box, showing the saddle"></div>
-      <figcaption>Pole side. Two hose clamps pass behind the V-block. Fits a ½ in EMT stake, a T-post or pipe up to the clamp's size.</figcaption></figure>
+      <figcaption>Pole side. Two hose clamps pass behind the V-block. Fits a ½ in EMT stake, a T-post or a roof mast. A 1¼ in mast is 42 mm across and needs the larger SAE #28 clamps.</figcaption></figure>
   </div>
 </section>
 
 <section>
   <h2>Print files</h2>
-  <p class="sub">Two sliced Bambu Studio projects are in <span class="mono">~/Projects/microclimate-nodes/print/</span>, made with the same P2S, 0.4 mm nozzle and Generic ASA settings as the node plates. The figures are the slicer's own. Both slice with no supports and no warnings.</p>
+  <p class="sub">The gateway's prints are plates 4 and 5 of the one Bambu Studio project that holds every print for this build, <span class="mono">microclimate_nodes.3mf</span>, in <span class="mono">~/Projects/microclimate-nodes/print/</span> and in Proton Drive under 3D Printing / Microclimate field nodes / Print ready. Open it, pick the plate, press Slice plate and then Print plate. Same P2S, 0.4 mm nozzle and Generic ASA settings as the node plates. The figures are the slicer's own. Both slice with no supports and no warnings.</p>
   <div class="tbl"><table>
-    <tr><th>Order</th><th>File</th><th>What is on it</th><th class="n">Time</th><th class="n">ASA</th></tr>
-    <tr><td>1</td><td class="mono">gateway_fit_test.3mf</td><td>Three small cuts of the real parts and a pair of gland halves</td><td class="n">0.4 h</td><td class="n">5 g</td></tr>
-    <tr><td>2</td><td class="mono">gateway_plate.3mf</td><td>Body, lid with mast, two gland halves</td><td class="n">3.6 h</td><td class="n">95 g</td></tr>
+    <tr><th>Plate</th><th>Name in the file</th><th>What is on it</th><th class="n">Time</th><th class="n">ASA</th></tr>
+    <tr><td>4</td><td>Gateway fit test</td><td>Three small cuts of the real parts and both sizes of gland halves. Print this first.</td><td class="n">0.8 h</td><td class="n">16 g</td></tr>
+    <tr><td>5</td><td>Gateway box</td><td>Body, lid with the mast and the splitter cradle, both sizes of gland halves</td><td class="n">5.1 h</td><td class="n">137 g</td></tr>
   </table></div>
   <h3>The fit test: what each piece proves</h3>
-  <p class="sub">Print it once the board, the lead and the USB cable are in hand. The hole and opening sizes come from standard dimensions and Heltec's 3D model, not from the parts themselves.</p>
+  <p class="sub">Print it once the board, the splitter, the lead and the Ethernet cable are in hand. The sizes come from standard dimensions, Heltec's 3D model and UCTRONICS' listing, not from the parts themselves.</p>
   <div class="tbl"><table>
     <tr><th>Piece</th><th>Check</th><th>If it fails</th></tr>
     <tr><td>Roof disc</td><td>The bulkhead's thread passes through and the flange sits flat on the smooth face. With the washer and nut on, at least 10 mm of thread is left for the antenna.</td><td>Hole tight or sloppy: change <span class="mono">GW_N_HOLE</span>. Thread short: lower <span class="mono">GW_ROOF_T</span>, but not below 2.4 mm.</td></tr>
-    <tr><td>Rail slice</td><td>The board's USB end drops into the two slots and sits square on its corner cuts, with slight side play and no wobble.</td><td>Adjust <span class="mono">GW_SLOT</span> for thickness or <span class="mono">GW_PCB_W</span> for width.</td></tr>
-    <tr><td>Lid opening and gland halves</td><td>The USB-C plug you will use passes through the opening. The halves close round the cable inside it, and with a zip tie on, the cable does not slide.</td><td>Plug too big: <span class="mono">GW_PLUG_SLOT</span>. Cable loose, or the halves will not close: <span class="mono">GW_CABLE_D</span> (set for a 4 mm cable).</td></tr>
+    <tr><td>Rail slice</td><td>The board's narrow end drops into the two slots and sits square on its two shoulders, with slight side play and no wobble. The antenna lead presses into the keyhole beside it and stays.</td><td>Adjust <span class="mono">GW_SLOT</span> for thickness or <span class="mono">GW_PCB_W</span> for width.</td></tr>
+    <tr><td>Cradle foot and gland halves</td><td>The splitter stands between the walls on the two ledges with its jack clear. The Ethernet plug you will use passes up through the opening. The gland halves that match your cable close round it in the opening, and with a zip tie on, the cable does not slide.</td><td>Splitter tight or loose: <span class="mono">GW_SPL_W</span> and <span class="mono">GW_SPL_T</span>. Plug will not pass: fit the plug after threading the cable, or widen <span class="mono">GW_PLUG_SLOT</span>. Cable loose in both sizes: <span class="mono">GW_CABLE_DS</span>.</td></tr>
   </table></div>
-  <p class="sub">Every name above is a number in <span class="mono">cad/gateway_params.py</span>. After a change, <span class="mono">cad/gateway_build.py</span> rebuilds the parts and reruns the clearance checks, and <span class="mono">print/make_gateway_plate.py</span> re-slices both plates in a few seconds.</p>
+  <p class="sub">Every name above is a number in <span class="mono">cad/gateway_params.py</span>. After a change, <span class="mono">cad/gateway_build.py</span> rebuilds the parts and reruns the clearance checks, and <span class="mono">print/make_plates.py</span> re-slices every plate in about a minute.</p>
 </section>
 
 <section>
@@ -150,7 +152,8 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
         <tr><td><a href="https://store.rokland.com/products/heltec-wifi-lora-32v3">Heltec WiFi LoRa 32 V3, 915 MHz</a>, without the plastic shell <span class="tag live">live</span></td><td class="n">$26.97</td></tr>
         <tr><td><a href="https://store.rokland.com/products/alfa-aoa-915-5acm-5-dbi-omni-outdoor-915mhz-802-11ah-mini-antenna-for-lora-halow-application">ALFA AOA-915-5ACM</a> outdoor antenna, N-male <span class="tag live">live</span></td><td class="n">$14.97</td></tr>
         <tr><td><a href="https://store.rokland.com/products/uflipex-ipx-mini-pci-to-n-female-bulkhead-pigtail-cable-extension-rg178">U.FL to N-female bulkhead lead</a>, 12 in. Not the IPEX4 / MHF4 version, which does not fit this board. <span class="tag live">live</span></td><td class="n">$6.47</td></tr>
-        <tr class="total"><td>Already in the node sheet's one-time list</td><td class="n">$48.41</td></tr>
+        <tr><td><a href="https://www.amazon.com/dp/B087F4QCTR">UCTRONICS U6115 PoE splitter</a>, 802.3af in, 5 V 2.4 A USB-C out, isolated to 2.5 kV. Body 82 × 28 × 23 mm. <span class="tag live">live</span></td><td class="n">$14.99</td></tr>
+        <tr class="total"><td>Already in the node sheet's one-time list</td><td class="n">$63.40</td></tr>
       </table></div>
     </div>
     <div>
@@ -161,8 +164,8 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
         <tr><td>M3 × 12 stainless socket head screws</td><td class="n">4</td></tr>
         <tr><td>Silicone cord, 2 mm</td><td class="n">0.2 m</td></tr>
         <tr><td>Stainless hose clamps, 13 to 32 mm</td><td class="n">2</td></tr>
-        <tr><td>Small zip ties, 2.5 mm wide, black</td><td class="n">2</td></tr>
-        <tr><td>USB-C cable and a USB supply</td><td class="n">on hand</td></tr>
+        <tr><td>Small zip ties, 2.5 mm wide, black</td><td class="n">4</td></tr>
+        <tr><td>Outdoor Ethernet cable to an 802.3af PoE switch port or injector</td><td class="n">on hand</td></tr>
       </table></div>
       <p class="sub" style="margin-top:10px">With the filament that is about $5, covered by the spares the node sheet already orders.</p>
     </div>
@@ -175,16 +178,18 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
   <ol class="steps">
     <li>Set four inserts with the iron in the body's ears, from below.</li>
     <li>Take the nut and washer off the bulkhead. From inside the body, push its threaded end up through the roof so the O-ring sits against the inside of the roof. Fit the washer and nut outside and snug them with a wrench while holding the flange. Snug, not hard: the plastic should not creak.</li>
-    <li>Slide the board down the mast's rails, USB end first, display facing away from the back plate, until it seats. Thread a zip tie through the two small windows above the board and close it round the mast.</li>
-    <li>Push the USB-C plug up through the opening in the lid and into the board.</li>
-    <li>Close the two gland halves round the cable above the lid, collars up, and press them down into the opening. Pull a zip tie tight in the groove under the lid.</li>
-    <li>Press the lead's small gold plug straight down onto the socket at the top of the board until it clicks. Press the lead into the keyhole at the top of the rail so a tug never reaches the plug.</li>
-    <li>Lay the cord in the body's groove. Let the spare lead fall into one loose loop beside the board, push the lid up and fit four M3 × 12 screws.</li>
-    <li>Screw the antenna on hand tight.</li>
+    <li>Slide the board down the mast's rails, narrow antenna end first, display facing away from the back plate, until it sits on its shoulders. Thread a small zip tie through the window in each rail, just above the board, and close each one round its rail's front lip.</li>
+    <li>Press the antenna lead's small gold plug straight onto the socket at the bottom of the board until it clicks. Press the lead into the keyhole in the rail beside it, so a tug never reaches the plug.</li>
+    <li>Stand the splitter in its cradle, jack down, turned so the jack's latch faces the open side. Pull a zip tie tight in the groove round the cradle.</li>
+    <li>Plug the splitter's USB-C lead into the top of the board. Fold its spare Ethernet lead down beside the splitter.</li>
+    <li>Push the Ethernet cable's plug up through the opening in the lid and into the splitter's jack. A plug with a bulky snag-proof boot will not pass the opening: use a plain plug, or crimp it on after threading the cable.</li>
+    <li>Take the two gland halves that match the cable, close them round it above the lid, collars up, and press them down into the opening. Pull a zip tie tight in the groove under the lid.</li>
+    <li>Lay the cord in the body's groove. Let the spare antenna lead fall into one loose loop beside the board, push the lid up and fit four M3 × 12 screws.</li>
+    <li>Screw the antenna on hand tight. Plug the far end of the Ethernet cable into the PoE switch last.</li>
   </ol>
   <div class="callout">
     <h3>Antenna on before power</h3>
-    <p>Never power the board with nothing on the antenna socket. Transmitting into an open socket can damage the radio. The small plug is only rated for a few dozen matings, so fit it once and leave it.</p>
+    <p>Never power the board with nothing on the antenna socket. Transmitting into an open socket can damage the radio. With PoE the board is live the moment the cable is, so the antenna goes on before the switch end is plugged in. The small plug is only rated for a few dozen matings, so fit it once and leave it.</p>
   </div>
 </section>
 
@@ -192,10 +197,13 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
   <h2>Where it goes</h2>
   <div class="tbl"><table>
     <tr><th>Choice</th><th>What</th><th>Why</th></tr>
+    <tr><td><b>Power</b></td><td>One outdoor Ethernet cable from an 802.3af PoE switch port or injector, up to 100 m</td><td>The splitter turns the cable's power into 5 V for the board, which draws well under 2 W. The cable carries power only. Readings still go over WiFi.</td></tr>
+    <tr><td><b>WiFi check first</b></td><td>Before fixing the mast, power the gateway where it will sit and read the WiFi figure on its screen</td><td>−70 dBm or better is comfortable. Worse than about −80 dBm means it will drop readings there. A metal roof between it and the nearest access point is the usual cause. The cure would be a gateway board with a wired network port, which is a different board and a bigger change.</td></tr>
     <tr><td><b>Height</b></td><td>As high as is practical, with a view of the node sites</td><td>Height and line of sight are worth more than antenna gain. Raising it is the first fix if the node sheet's range test falls short.</td></tr>
     <tr><td><b>Top of the pole</b></td><td>Clamp it so the roof is level with the pole's end or above it</td><td>A metal pole running up beside the antenna skews its pattern and leaves a dead direction behind the pole.</td></tr>
-    <tr><td><b>Facing</b></td><td>Turn the front, the side away from the pole, toward the nearest access point</td><td>The board's WiFi antenna has no socket. It sits just inside the front wall, and the pole shadows it from behind.</td></tr>
-    <tr><td><b>Cable</b></td><td>Let it hang straight down, with a drip loop before it enters a building or outlet box</td><td>Water runs down a cable. The gland is at the lowest point of the box and is also its weep hole.</td></tr>
+    <tr><td><b>Facing</b></td><td>Turn the front, the side away from the pole, toward the nearest access point</td><td>The board's WiFi antenna has no socket. It sits low in the box, just inside the front wall, and the pole shadows it from behind.</td></tr>
+    <tr><td><b>Cable</b></td><td>Let it hang straight down, with a drip loop before it enters the building</td><td>Water runs down a cable. The gland is at the lowest point of the box and is also its weep hole.</td></tr>
+    <tr><td><b>Roof mast</b></td><td>Bond the mast to the building's ground, and fit an Ethernet surge protector where the cable enters the building</td><td>A roof mast is the highest metal on the building. The splitter's 2.5 kV isolation protects the board from ordinary faults, not from a nearby lightning strike, and the surge protector is what protects the switch indoors.</td></tr>
     <tr><td><b>Sealing</b></td><td>After the range test, wrap the nut and the base of the antenna with self-fusing silicone tape</td><td>The O-ring seals the roof. The tape keeps water out of the threads, which is what Rokland advises for every outdoor joint.</td></tr>
   </table></div>
 </section>
@@ -204,17 +212,20 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
   <h2>Checked, and not proven yet</h2>
   <div class="tbl"><table>
     <tr><th>Item</th><th>Status</th></tr>
-    <tr><td>Clearances</td><td>Checked in CAD against stand-ins for the board, a bulky 13 × 8 mm plug, the bulkhead and the antenna: nothing overlaps, and the loaded lid passes up through the body's opening at five heights. 8 mm between the mast and the roof, 3.7 mm between the bulkhead's crimp sleeve and the display, 0.8 mm behind the battery socket.</td></tr>
-    <tr><td>Printability</td><td>No surface needs support in the print orientations. The only bridges are the 4 mm clamp tunnels and the 2 mm tie windows. Sliced clean, never printed.</td></tr>
-    <tr><td>Board size</td><td>Heltec's 3D model is 51.7 mm long and its datasheet says 50.2 mm. The cradle takes either, because the board rests on its USB-end corners and the tie sits above the longer figure. The model's board is 1.1 mm thick and the datasheet's side view works out to 1.6 mm; the 1.9 mm slots take either.</td></tr>
+    <tr><td>Clearances</td><td>Checked in CAD against stand-ins for the board, the splitter, an RJ45 plug, the USB-C plug, the bulkhead and the antenna: nothing overlaps, and the loaded lid passes up through the body's opening at six heights. 29 mm above the splitter for its two leads to bend over, 3 mm between the bulkhead's crimp sleeve and the top of the splitter, 2.2 mm between the mast and the cradle, 0.8 mm behind the battery socket.</td></tr>
+    <tr><td>Printability</td><td>No surface needs support in the print orientations. The ledges under the splitter stand on 45 degree corbels and the keyhole's mouth has a 45 degree roof. Sliced clean, never printed.</td></tr>
+    <tr><td>Board size</td><td>Heltec's 3D model is 51.7 mm long and its datasheet says 50.2 mm. The mast takes either, because the board rests on its shoulders and the tie windows sit above the longer figure. The model's board is 1.1 mm thick and the datasheet's side view works out to 1.6 mm; the 1.9 mm slots take either.</td></tr>
+    <tr><td>Splitter size and leads</td><td>The body size, 81.8 × 28.4 × 23.4 mm, is from UCTRONICS' listing. The length of its USB-C lead is not published; it looks about 130 mm in the product photo, and the run from the splitter to the board needs about 80 mm. Where the jack sits in the end face is assumed central. The cradle foot in the fit test checks the body and the jack.</td></tr>
+    <tr><td>Running on PoE</td><td>Not tested. The splitter is a standard 802.3af device and the board draws a small fraction of its 2.4 A, so there is no reason to expect trouble, but nobody has powered this board from this splitter.</td></tr>
+    <tr><td>WiFi from the roof</td><td>Unknown until the screen is read up there. See the WiFi check above.</td></tr>
     <tr><td>Bulkhead dimensions</td><td>Rokland does not publish them. The hole is the standard N bulkhead size (5/8-24 thread, 15.9 mm). The roof disc in the fit test confirms it and shows how much thread is left.</td></tr>
     <tr><td>Rain tightness</td><td>Not tested. Same joint as the node, so the node's hose test stands in until the box is printed: hose it for five minutes, then open the lid.</td></tr>
-    <tr><td>Gateway firmware</td><td>Not written. The box does not depend on it.</td></tr>
+    <tr><td>Gateway firmware</td><td>Written and compiles (27 Nov), never run on a board. The box does not depend on it.</td></tr>
   </table></div>
 </section>
 
 <footer>
-  Sources: Heltec WiFi LoRa 32 V3 datasheet rev 1.1 and Heltec's STEP model of the board; Rokland product pages for the board, antenna and lead, read 26 Nov 2026. Geometry and checks come from <span class="mono">cad/gateway.py</span>, <span class="mono">cad/gateway_params.py</span> and <span class="mono">cad/gateway_build.py</span> in <span class="mono">~/Projects/microclimate-nodes</span>; print times and filament weights from Bambu Studio 2.9 slicing the plates in <span class="mono">print/</span>. Companion to the Microclimate Field Nodes build sheet.
+  Sources: Heltec WiFi LoRa 32 V3 datasheet rev 1.1 and Heltec's STEP model of the board; Rokland product pages for the board, antenna and lead, read 26 Nov 2026; UCTRONICS U6115 listing and user guide, read 29 Nov 2026. Geometry and checks come from <span class="mono">cad/gateway.py</span>, <span class="mono">cad/gateway_params.py</span> and <span class="mono">cad/gateway_build.py</span> in <span class="mono">~/Projects/microclimate-nodes</span>; print times and filament weights from Bambu Studio 2.9 slicing the plates in <span class="mono">print/</span>. Companion to the Microclimate Field Nodes build sheet.
 </footer>
 
 </div>

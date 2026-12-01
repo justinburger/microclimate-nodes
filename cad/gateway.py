@@ -2,8 +2,14 @@
 
 Three printed parts, four pieces:
   gw_body   bell with the roof, the antenna bulkhead hole and the pole saddle
-  gw_lid    closes the body from below; carries the Heltec V3 on a mast
-  gw_gland  one half of the USB cable gland (print two)
+  gw_lid    closes the body from below; carries the Heltec V3 on a mast and the
+            PoE splitter in a cradle beside it
+  gw_gland  one half of the Ethernet cable gland (print two; gw_gland_b is the
+            same for a fatter cable)
+
+Power and data. One Ethernet cable carrying PoE comes up through the lid, straight
+into the splitter's jack. The splitter's USB-C lead goes over to the board, which
+stands USB end up to meet it. The board still talks over WiFi; the cable is power.
 
 The lid joint (tongue, groove, 2 mm cord, four M3 screws into heat-set inserts)
 and the saddle (V-block with two hose-clamp tunnels) are the node's.
@@ -12,8 +18,9 @@ All parts are modelled in their installed position. build.py turns each one to
 its print orientation: the body prints roof down, so the inside of the roof,
 where the bulkhead O-ring seals, is a smooth top surface.
 
-REFS are stand-ins for the bought parts (board, plug, bulkhead, antenna). They
-are never printed; they are there for the clearance checks and the pictures.
+REFS are stand-ins for the bought parts (board, splitter, plugs, bulkhead,
+antenna). They are never printed; they are there for the clearance checks and
+the pictures.
 """
 from math import sqrt
 
@@ -29,7 +36,10 @@ RAIL_XI = GW_PCB_W / 2 - GW_EDGE        # inner edge of the rail lips
 RAIL_XE = GW_PCB_W / 2 + 0.2            # bottom of the rail slot (0.2 mm side play)
 SLOT_Y0 = GW_PCB_Y - 0.15               # slot faces, mast frame
 SLOT_Y1 = SLOT_Y0 + GW_SLOT
-FLOOR_Z = GW_USB_Z + (RAIL_XI - (GW_PCB_W / 2 - GW_PCB_CH))   # where the board's corner cuts land
+FLOOR_Z = GW_TIP_Z + GW_PCB_TIP         # slot floor: the board's two shoulders rest here
+USB_Z = GW_TIP_Z + GW_PCB_L             # the board's upper end, where the USB-C socket is
+KEY_Z = GW_TIP_Z + 1.5                  # keyhole for the antenna lead, level with the U.FL socket
+SPL_TOP = GW_JACK_Z + GW_SPL_L          # top of the splitter, where its two leads come out
 
 
 # ---------------------------------------------------------------- helpers ----
@@ -61,8 +71,8 @@ def xcyl(r, x0, x1, y=0.0, z=0.0):
 
 
 def south(shape):
-    """The mast, board and gland are drawn on the +Y side; they live on the south side, away from the pole."""
-    return shape.mirror("XZ")
+    """The mast and board are drawn about X = 0 on the +Y side; they live on the south side, at GW_BOARD_X."""
+    return shape.mirror("XZ").translate(V(GW_BOARD_X, 0, 0))
 
 
 def ear_xy():
@@ -114,26 +124,47 @@ def gw_body():
 
 # ------------------------------------------------------------------- lid ----
 def _mast():
-    """Board cradle, drawn with its back plate on the +Y side."""
+    """Board cradle, drawn about X = 0 with its back plate on the +Y side. The board stands USB end up."""
     zt = GW_MAST_Z
     xo = RAIL_XE + GW_WEB
     yf = SLOT_Y0 - GW_LIP_T
     parts = [box(-xo, xo, GW_BACK_Y, GW_BACK_Y + GW_BACK_T, 0, zt)]
     for sx in (1, -1):
         rail = box(RAIL_XI, xo, yf, GW_BACK_Y + 0.01, 0, zt)
-        # slot for the board edge; its floor slopes at 45 degrees to seat the board's corner cut
-        rail = rail.cut(prism_xz([(RAIL_XI - 1, FLOOR_Z - 1), (RAIL_XE, FLOOR_Z + (RAIL_XE - RAIL_XI)),
-                                  (RAIL_XE, zt + 1), (RAIL_XI - 1, zt + 1)], SLOT_Y0, SLOT_Y1))
-        # window for the zip tie that stops the board lifting out
-        z_tip = GW_USB_Z + GW_PCB_L
-        rail = rail.cut(box(RAIL_XI - 1, xo + 1, SLOT_Y0, SLOT_Y1, z_tip + 0.9, z_tip + 4.1))
+        # slot for the board edge; its flat floor carries the shoulder beside the board's narrow tip
+        rail = rail.cut(box(RAIL_XI - 1, RAIL_XE, SLOT_Y0, SLOT_Y1, FLOOR_Z, zt + 1))
+        # window above the board's upper end: a small tie through it stops the board lifting out
+        rail = rail.cut(box(RAIL_XI - 1, xo + 1, SLOT_Y0, SLOT_Y1, USB_Z + 0.9, USB_Z + 4.1))
         parts.append(rail if sx > 0 else rail.mirror("YZ"))
     m = fuse(*parts)
-    # keyhole in the top of one lip: the antenna lead presses in here, so a tug never reaches the U.FL plug
+    # keyhole through the west lip, level with the U.FL socket: the antenna lead presses in from the
+    # front and runs straight across to its plug, so a tug on the lead never reaches the plug
+    # (the mouth's roof rises at 45 degrees toward the front, so it prints without support)
     yk = yf + 2.3
-    m = m.cut(box(RAIL_XI - 1, xo + 1, yk - 0.7, yk + 0.7, zt - 4.0, zt + 1))
-    m = m.cut(xcyl(1.15, RAIL_XI - 1, xo + 1, yk, zt - 4.0))
+    m = m.cut(prism_yz([(yf - 1, KEY_Z - 0.7), (yk, KEY_Z - 0.7), (yk, KEY_Z + 0.7), (yf - 1, KEY_Z + 0.7 + (yk - yf + 1))],
+                       -xo - 1, -RAIL_XI + 1))
+    m = m.cut(xcyl(1.15, -xo - 1, -RAIL_XI + 1, yk, KEY_Z))
     return m
+
+
+def _cradle():
+    """Three-sided pocket for the PoE splitter, open to the north. The splitter stands on two ledges, jack down."""
+    xs, ys = GW_SPL_X, GW_SPL_Y
+    hi = GW_SPL_W / 2 + GW_SPL_PLAY             # inside half width
+    ho = hi + GW_CRADLE_T
+    yb = ys - GW_SPL_T / 2 - GW_SPL_PLAY        # inside face of the back wall
+    yn = ys + GW_SPL_T / 2                      # the side walls end level with the splitter's north face
+    zt = GW_JACK_Z + GW_CRADLE_H
+    east = fuse(box(xs + hi, xs + ho, yb - 0.01, yn, 0, zt),
+                # ledge under one side of the jack end, on a 45 degree corbel so it prints without support
+                prism_xz([(xs + hi + 0.01, GW_JACK_Z - 2.0 - GW_LEDGE), (xs + hi - GW_LEDGE, GW_JACK_Z - 2.0),
+                          (xs + hi - GW_LEDGE, GW_JACK_Z), (xs + hi + 0.01, GW_JACK_Z)], yb - 0.01, yn))
+    c = fuse(box(xs - ho, xs + ho, yb - GW_CRADLE_T, yb, 0, zt), east, east.mirror("YZ", V(xs, 0, 0)))
+    # shallow groove round the outside for the tie that holds the splitter in
+    g0, g1 = GW_TIE_Z
+    c = c.cut(box(xs - ho - 1, xs + ho + 1, yb - GW_CRADLE_T - 1, yn + 1, g0, g1).cut(
+        box(xs - ho + 0.8, xs + ho - 0.8, yb - GW_CRADLE_T + 0.8, yn + 5, g0 - 1, g1 + 1)))
+    return c
 
 
 def gw_lid():
@@ -144,58 +175,75 @@ def gw_lid():
         parts.append(tab if cx > 0 else tab.mirror("YZ"))
     parts.append(rprism((FL_W - TNG_W) / 2, 0, TNG_H).cut(rprism((FL_W + TNG_W) / 2, -1, TNG_H + 1)))
     parts.append(south(_mast()))
+    parts.append(_cradle())
     lid = fuse(*parts)
-    lid = lid.cut(south(stadium(0, PLUG_Y, GW_PLUG_SLOT[0], GW_PLUG_SLOT[1], -LID_T - 1, 1)))
+    lid = lid.cut(stadium(GW_SPL_X, GW_SPL_Y, GW_PLUG_SLOT[0], GW_PLUG_SLOT[1], -LID_T - 1, 1))
     for cx, cy in ear_xy():
         lid = lid.cut(cyl(1.7, -LID_T - 1, 1, cx, cy))
     return lid.clean()
 
 
 # ----------------------------------------------------------------- gland ----
-def _gland_whole():
+def _gland_whole(bore):
+    cx, cy = GW_SPL_X, GW_SPL_Y
     ln, wd = GW_PLUG_SLOT[0] - 0.4, GW_PLUG_SLOT[1] - 0.4
     zb = -LID_T - GW_GLAND_DROP
-    g = fuse(stadium(0, PLUG_Y, ln, wd, zb, 0.01),              # stem through the lid
-             stadium(0, PLUG_Y, ln + 4, wd + 4, 0, 2.0))        # collar that sits on the lid, inside
+    g = fuse(stadium(cx, cy, ln, wd, zb, 0.01),                 # stem through the lid
+             stadium(cx, cy, ln + 4, wd + 4, 0, 2.0))           # collar that sits on the lid, inside
     zg0, zg1 = -LID_T - 6.0, -LID_T - 2.4                       # groove for the zip tie, under the lid
-    g = g.cut(stadium(0, PLUG_Y, ln + 6, wd + 6, zg0, zg1).cut(stadium(0, PLUG_Y, ln - 1.6, wd - 1.6, zg0 - 1, zg1 + 1)))
-    return g.cut(cyl(GW_CABLE_D / 2, zb - 1, 3, 0, PLUG_Y))
+    g = g.cut(stadium(cx, cy, ln + 6, wd + 6, zg0, zg1).cut(stadium(cx, cy, ln - 1.6, wd - 1.6, zg0 - 1, zg1 + 1)))
+    return g.cut(cyl(bore / 2, zb - 1, 3, cx, cy))
 
 
-def gw_gland(side=1):
+def gw_gland(side=1, bore=GW_CABLE_DS[0]):
     """One half of the cable gland. The halves are identical; 0.25 mm comes off each so the tie can clamp."""
-    keep = box(-BIG, BIG, PLUG_Y + 0.25, BIG, -BIG, BIG) if side > 0 else box(-BIG, BIG, -BIG, PLUG_Y - 0.25, -BIG, BIG)
-    return south(_gland_whole().intersect(keep)).clean()
+    cy = GW_SPL_Y
+    keep = box(-BIG, BIG, cy + 0.25, BIG, -BIG, BIG) if side > 0 else box(-BIG, BIG, -BIG, cy - 0.25, -BIG, BIG)
+    return _gland_whole(bore).intersect(keep).clean()
 
 
-def gw_gland_pair():
-    return fuse(gw_gland(1), gw_gland(-1))
+def gw_gland_b(side=1):
+    """The same half with the larger bore, for a fatter cable."""
+    return gw_gland(side, GW_CABLE_DS[1])
 
 
 # ------------------------------------------------- stand-ins (not printed) ----
 def ref_board():
     """Heltec WiFi LoRa 32 V3 in the cradle: outline and tall parts from Heltec's STEP model and datasheet."""
-    hw, e0 = GW_PCB_W / 2, GW_USB_Z
-    c = GW_PCB_CH
-    # outline in (x, z): USB end down, the narrow tongue with the U.FL socket up
-    zs = e0 + GW_PCB_L - 3.81
-    pts = [(-hw + c, e0), (hw - c, e0), (hw, e0 + c), (hw, zs), (hw - 3.81, zs), (hw - 7.62, e0 + GW_PCB_L),
-           (-hw + 7.62, e0 + GW_PCB_L), (-hw + 3.81, zs), (-hw, zs), (-hw, e0 + c)]
+    hw, zb, zt = GW_PCB_W / 2, GW_TIP_Z, USB_Z
+    c, zs = GW_PCB_CH, FLOOR_Z
+    # outline in (x, z): the narrow tip with the U.FL socket down, the USB end up
+    pts = [(-hw + 7.62, zb), (hw - 7.62, zb), (hw - 3.81, zs), (hw, zs), (hw, zt - c), (hw - c, zt),
+           (-hw + c, zt), (-hw, zt - c), (-hw, zs), (-hw + 3.81, zs)]
     y0 = GW_PCB_Y
     b = fuse(prism_xz(pts, y0, y0 + GW_PCB_T),
-             box(-9.28, 9.28, y0 - GW_PCB_TOP, y0, e0 + 15.9, e0 + 49.1),              # OLED and its frame
-             box(-4.47, 4.47, y0 - 3.25, y0 + 0.85, e0 - 0.36, e0 + 7.5),               # USB-C socket
-             box(-2.29, 2.29, y0 + GW_PCB_T, y0 + GW_PCB_T + GW_PCB_BOT, e0 + 2.8, e0 + 6.9),  # battery socket
-             box(6.43, 9.38, y0 - 2.0, y0, e0 + 0.9, e0 + 5.9), box(-9.38, -6.43, y0 - 2.0, y0, e0 + 0.9, e0 + 5.9),
-             box(-1.5, 1.5, y0 - 2.5, y0, e0 + GW_PCB_L - 3.1, e0 + GW_PCB_L + 0.2))     # U.FL socket and plug
+             box(-9.28, 9.28, y0 - GW_PCB_TOP, y0, zt - 49.1, zt - 15.9),              # OLED and its frame
+             box(-4.47, 4.47, y0 - 3.25, y0 + 0.85, zt - 7.5, zt + 0.36),               # USB-C socket
+             box(-2.29, 2.29, y0 + GW_PCB_T, y0 + GW_PCB_T + GW_PCB_BOT, zt - 6.9, zt - 2.8),  # battery socket
+             box(6.43, 9.38, y0 - 2.0, y0, zt - 5.9, zt - 0.9), box(-9.38, -6.43, y0 - 2.0, y0, zt - 5.9, zt - 0.9),
+             box(-1.5, 1.5, y0 - 2.5, y0, zb - 0.2, zb + 3.1))                         # U.FL socket and plug
     return south(b)
 
 
-def ref_plug():
-    """A bulky USB-C plug (13 x 8 mm, 26 mm long with its boot) and 4 mm cable."""
-    zt = GW_USB_Z - 0.36
-    p = fuse(box(-6.5, 6.5, PLUG_Y - 4.0, PLUG_Y + 4.0, zt - 26, zt), cyl(2.0, -LID_T - 40, zt - 25, 0, PLUG_Y))
-    return south(p)
+def ref_usb():
+    """The splitter's USB-C plug in the board (13 x 8 mm, 26 mm long with its boot) and the start of its lead."""
+    z0 = USB_Z + 0.36
+    return south(fuse(box(-6.5, 6.5, PLUG_Y - 4.0, PLUG_Y + 4.0, z0, z0 + 26), cyl(1.9, z0 + 25, z0 + 36, 0, PLUG_Y)))
+
+
+def ref_splitter():
+    """UCTRONICS U6115: the body, and the first 12 mm of the two leads that leave its top."""
+    xs, ys = GW_SPL_X, GW_SPL_Y
+    return fuse(box(xs - GW_SPL_W / 2, xs + GW_SPL_W / 2, ys - GW_SPL_T / 2, ys + GW_SPL_T / 2, GW_JACK_Z, SPL_TOP),
+                cyl(3.0, SPL_TOP - 0.1, SPL_TOP + 12, xs - 5.0, ys), cyl(3.0, SPL_TOP - 0.1, SPL_TOP + 12, xs + 5.0, ys))
+
+
+def ref_rj45():
+    """A bare RJ45 plug in the splitter's jack, a short boot, and the cable down through the gland."""
+    xs, ys = GW_SPL_X, GW_SPL_Y
+    return fuse(box(xs - 5.85, xs + 5.85, ys - 4.0, ys + 4.0, GW_JACK_Z - 13.0, GW_JACK_Z),
+                cyl(3.4, GW_JACK_Z - 24.0, GW_JACK_Z - 12.9, xs, ys),
+                cyl((GW_CABLE_DS[0] - 0.4) / 2, -LID_T - 40, GW_JACK_Z - 23.9, xs, ys))
 
 
 def ref_bulkhead():
@@ -215,10 +263,11 @@ def ref_antenna():
 
 # ------------------------------------------------------- fit-test pieces ----
 # Small cuts of the real parts, a few grams in all. Print them first and try the
-# bought parts in them before the three and a half hour plate.
+# bought parts in them before the long plate.
 def test_rail():
-    """Slice of the mast round the board seat: the board's USB end must drop into the rails and sit square."""
-    return gw_lid().intersect(box(-BIG, BIG, -BIG, BIG, FLOOR_Z - 6.0, FLOOR_Z + 9.0))
+    """Slice of the mast round the board seat: the board's tip end must drop into the rails and sit on its shoulders."""
+    xo = RAIL_XE + GW_WEB + 0.5
+    return gw_lid().intersect(box(GW_BOARD_X - xo, GW_BOARD_X + xo, -BIG, BIG, FLOOR_Z - 6.0, FLOOR_Z + 9.0))
 
 
 def test_roof():
@@ -227,14 +276,17 @@ def test_roof():
     return gw_body().intersect(cyl(17.0, zi - 0.01, GW_H + 1, GW_N_X, GW_N_Y)).intersect(rprism(GW_ROOF_C + 0.5, zi - 1, GW_H + 1))
 
 
-def test_slot():
-    """The lid's cable opening: a USB-C plug must pass, and the two gland halves must close round the cable in it."""
-    return gw_lid().intersect(box(-RAIL_XI + 0.3, RAIL_XI - 0.3, -(GW_BACK_Y - 0.3), -PLUG_Y + 9.0, -LID_T - 1, 0.0))
+def test_cradle():
+    """Foot of the splitter cradle on a patch of the lid, with the cable opening: the splitter must stand on
+    the ledges, an RJ45 plug must pass the opening, and the two gland halves must close round the cable in it."""
+    ho = GW_SPL_W / 2 + GW_SPL_PLAY + GW_CRADLE_T + 1.0
+    return gw_lid().intersect(box(GW_SPL_X - ho, GW_SPL_X + ho, GW_SPL_Y - GW_SPL_T / 2 - GW_CRADLE_T - 1.5,
+                                  GW_SPL_Y + GW_SPL_T / 2 + 1.0, -LID_T - 1, GW_JACK_Z + 6.0))
 
 
-TESTS = {"gw_test_rail": test_rail, "gw_test_roof": test_roof, "gw_test_slot": test_slot}
+TESTS = {"gw_test_rail": test_rail, "gw_test_roof": test_roof, "gw_test_cradle": test_cradle}
 
-PARTS = {"gw_body": gw_body, "gw_lid": gw_lid, "gw_gland": gw_gland}
+PARTS = {"gw_body": gw_body, "gw_lid": gw_lid, "gw_gland": gw_gland, "gw_gland_b": gw_gland_b}
 PARTS.update(TESTS)
-REFS = {"gw_ref_board": ref_board, "gw_ref_plug": ref_plug, "gw_ref_bulkhead": ref_bulkhead,
-        "gw_ref_antenna": ref_antenna, "gw_ref_gland2": lambda: gw_gland(-1)}
+REFS = {"gw_ref_board": ref_board, "gw_ref_usb": ref_usb, "gw_ref_splitter": ref_splitter, "gw_ref_rj45": ref_rj45,
+        "gw_ref_bulkhead": ref_bulkhead, "gw_ref_antenna": ref_antenna, "gw_ref_gland2": lambda: gw_gland(-1)}

@@ -23,7 +23,8 @@ V = cq.Vector
 PRINT_TURN = {
     "gw_body": ((1, 0, 0), 180),     # roof on the bed: the O-ring seat inside the roof prints as a top surface
     "gw_lid": None,                  # plate on the bed, mast up
-    "gw_gland": ((1, 0, 0), -90),    # split face on the bed
+    "gw_gland": ((1, 0, 0), 90),     # split face on the bed
+    "gw_gland_b": ((1, 0, 0), 90),
     "gw_test_roof": ((1, 0, 0), 180),  # same way up as the body it is cut from
 }
 
@@ -67,23 +68,27 @@ def main():
         built[name].exportStl(str(OUT / f"asm_{name}.stl"), 0.05, 0.15)
 
     b, lid = built["gw_body"], built["gw_lid"]
-    board, plug = built["gw_ref_board"], built["gw_ref_plug"]
+    board, usb = built["gw_ref_board"], built["gw_ref_usb"]
+    spl, rj45 = built["gw_ref_splitter"], built["gw_ref_rj45"]
     bulk, ant = built["gw_ref_bulkhead"], built["gw_ref_antenna"]
     g1, g2 = built["gw_gland"], built["gw_ref_gland2"]
 
     # 1. nothing overlaps in the assembly (all must be 0)
-    pairs = {"body+lid": (b, lid), "body+board": (b, board), "body+plug": (b, plug), "body+bulkhead": (b, bulk),
-             "lid+board": (lid, board), "lid+plug": (lid, plug), "lid+bulkhead": (lid, bulk), "lid+gland": (lid, g1),
-             "lid+gland2": (lid, g2), "gland+plug_and_cable": (g1, plug), "gland2+plug_and_cable": (g2, plug),
-             "gland+gland2": (g1, g2), "board+bulkhead": (board, bulk), "board+plug": (board, plug),
-             "body+gland": (b, g1)}
+    pairs = {"body+lid": (b, lid), "body+board": (b, board), "body+usb_plug": (b, usb), "body+splitter": (b, spl),
+             "body+rj45": (b, rj45), "body+bulkhead": (b, bulk), "body+gland": (b, g1),
+             "lid+board": (lid, board), "lid+usb_plug": (lid, usb), "lid+splitter": (lid, spl), "lid+rj45": (lid, rj45),
+             "lid+bulkhead": (lid, bulk), "lid+gland": (lid, g1), "lid+gland2": (lid, g2),
+             "gland+rj45_and_cable": (g1, rj45), "gland2+rj45_and_cable": (g2, rj45), "gland+gland2": (g1, g2),
+             "board+usb_plug": (board, usb), "board+splitter": (board, spl), "board+bulkhead": (board, bulk),
+             "usb_plug+splitter": (usb, spl), "usb_plug+bulkhead": (usb, bulk), "splitter+bulkhead": (spl, bulk),
+             "splitter+rj45": (spl, rj45)}
     overlap = {k: vol(*p) for k, p in pairs.items()}
     print("overlap mm3 (all must be 0):", overlap, flush=True)
 
     # 2. the loaded lid passes up through the body's flange opening (must be 0 at every step)
-    loaded = gw.fuse(lid.intersect(gw.box(-200, 200, -200, 200, TNG_H + 0.2, 400)), board, plug)
+    loaded = gw.fuse(lid.intersect(gw.box(-200, 200, -200, 200, TNG_H + 0.2, 400)), board, usb, spl, rj45)
     passes = {}
-    for drop in (10, 30, 60, 90, 115):
+    for drop in (10, 30, 60, 90, 120, 145):
         passes[f"lowered_{drop}mm"] = vol(b, loaded.translate(V(0, 0, -drop)))
     print("lid insertion clash mm3 (all must be 0):", passes, flush=True)
 
@@ -93,15 +98,22 @@ def main():
     zi = GW_H - GW_ROOF_T
     seat = gw.cyl(GW_N_FLAT, zi - 0.5, zi - 0.01, GW_N_X, GW_N_Y)
     nut = gw.cyl(GW_N_FLAT, GW_H + 0.01, GW_H + 0.5, GW_N_X, GW_N_Y)
+    xo = GW_PCB_W / 2 + 0.2 + GW_WEB                         # half width of the mast
+    ho = GW_SPL_W / 2 + GW_SPL_PLAY + GW_CRADLE_T            # half width of the cradle
     checks = {
         "loaded_lid_outside_opening_mm3": outside_opening,                      # must be 0
         "flange_seat_blocked_mm3": vol(b, seat),                                # must be 0: flat inside the roof
         "nut_flat_missing_mm3": round(nut.Volume() - nut.intersect(gw.rprism(GW_ROOF_C, 0, 400)).Volume(), 2),
-        "mast_top_to_roof_mm": round(zi - GW_MAST_Z, 2),
-        "board_tip_to_tie_window_mm": 0.9,
-        "bulkhead_ferrule_to_display_mm": round((GW_N_Y - 3.5) - (-(GW_PCB_Y - GW_PCB_TOP)), 2),
+        "room_above_splitter_for_its_leads_mm": round(zi - gw.SPL_TOP, 2),
+        "bulkhead_ferrule_above_splitter_top_mm": round((zi - 26.0) - gw.SPL_TOP, 2),
+        "usb_plug_top_below_splitter_top_mm": round(gw.SPL_TOP - (gw.USB_Z + 0.36 + 26), 2),
+        "mast_to_cradle_gap_mm": round((GW_SPL_X - ho) - (GW_BOARD_X + xo), 2),
+        "mast_to_opening_edge_mm": round((GW_BOARD_X - xo) + (GW_HX - FL_W), 2),
+        "cradle_to_opening_edge_mm": round((GW_HX - FL_W) - (GW_SPL_X + ho), 2),
+        "splitter_north_face_to_opening_edge_mm": round((GW_HY - FL_W) - (GW_SPL_Y + GW_SPL_T / 2), 2),
+        "board_top_to_tie_window_mm": 0.9,
         "back_of_board_to_plate_mm": round(GW_BACK_Y - (GW_PCB_Y + GW_PCB_T) - GW_PCB_BOT, 2),
-        "usb_plug_room_mm": GW_USB_Z,
+        "rj45_plug_room_under_jack_mm": GW_JACK_Z,
         "antenna_top_above_lid_joint_mm": round(GW_H + 5 + 180, 1),
     }
     print("checks:", checks, flush=True)
