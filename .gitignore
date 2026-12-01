@@ -17,7 +17,7 @@ print/.bbl-data/
 print/result.json
 
 # Generated models, renders and sliced projects.
-# Rebuild with cad/build.py, cad/gateway_build.py, print/make_plates.py, print/make_gateway_plate.py.
+# Rebuild with cad/build.py, cad/gateway_build.py and print/make_plates.py.
 # Copies are kept in Proton Drive / 3D Printing / Microclimate field nodes.
 cad/out/
 print/*.3mf

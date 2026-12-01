@@ -61,10 +61,10 @@
   "70"
  ],
  "eng_plate_temp": [
-  "90"
+  "100"
  ],
  "eng_plate_temp_initial_layer": [
-  "90"
+  "100"
  ],
  "fan_cooling_layer_time": [
   "35"
@@ -420,10 +420,10 @@
   "0.088"
  ],
  "hot_plate_temp": [
-  "90"
+  "100"
  ],
  "hot_plate_temp_initial_layer": [
-  "90"
+  "100"
  ],
  "effect_plate_temp": [
   "0"
@@ -501,10 +501,10 @@
   "100"
  ],
  "textured_plate_temp": [
-  "90"
+  "100"
  ],
  "textured_plate_temp_initial_layer": [
-  "90"
+  "100"
  ],
  "volumetric_speed_coefficients": [
   "0 0 0 0 0 0",

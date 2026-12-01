@@ -1,78 +1,147 @@
-[
- {
-  "plate": "fit_test",
-  "exit": 0,
-  "file": "fit_test.3mf",
-  "notes": [
-   "[2026-11-27 09:18:05.090563] [0x00000002082b9300] [warning] [BambuStudio.cpp:1917 run] cli mode, Current BambuStudio Version 02.09.02.62",
-   "[2026-11-27 09:18:05.111479] [0x00000002082b9300] [warning] [BambuStudio.cpp:4605 run] no filament colors found in projects",
-   "[2026-11-27 09:18:05.620887] [0x00000002082b9300] [warning] [SupportParameters.hpp:214 SupportParameters] tree support default to organic support",
-   "[2026-11-27 09:18:05.620901] [0x000000016fe23000] [warning] [SupportParameters.hpp:214 SupportParameters] tree support default to organic support",
-   "[2026-11-27 09:18:05.620910] [0x000000016fa17000] [warning] [SupportParameters.hpp:214 SupportParameters] tree support default to organic support",
-   "[2026-11-27 09:18:05.620916] [0x0000000170a47000] [warning] [SupportParameters.hpp:214 SupportParameters] tree support default to organic support",
-   "[2026-11-27 09:18:05.620923] [0x000000016f60b000] [warning] [SupportParameters.hpp:214 SupportParameters] tree support default to organic support",
-   "[2026-11-27 09:18:05.620928] [0x000000016e9e7000] [warning] [SupportParameters.hpp:214 SupportParameters] tree support default to organic support",
-   "[2026-11-27 09:18:05.620934] [0x000000017022f000] [warning] [SupportParameters.hpp:214 SupportParameters] tree support default to organic support",
-   "[2026-11-27 09:18:05.620940] [0x000000016edf3000] [warning] [SupportParameters.hpp:214 SupportParameters] tree support default to organic support",
-   "[2026-11-27 09:18:05.620945] [0x000000016e1cf000] [warning] [SupportParameters.hpp:214 SupportParameters] tree support default to organic support",
-   "[2026-11-27 09:18:06.521682] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535)."
-  ],
-  "plates_in_file": 1,
-  "hours": [
-   1.76
-  ],
-  "grams": [
-   38.34
-  ],
-  "support_used": [
-   "false"
-  ]
- },
- {
-  "plate": "node_plate_A",
-  "exit": 0,
-  "file": "node_plate_A.3mf",
-  "notes": [
-   "[2026-11-27 09:18:07.756672] [0x00000002082b9300] [warning] [BambuStudio.cpp:1917 run] cli mode, Current BambuStudio Version 02.09.02.62",
-   "[2026-11-27 09:18:07.778413] [0x00000002082b9300] [warning] [BambuStudio.cpp:4605 run] no filament colors found in projects",
-   "[2026-11-27 09:18:09.710490] [0x00000002082b9300] [warning] [SupportParameters.hpp:214 SupportParameters] tree support default to organic support",
-   "[2026-11-27 09:18:09.710513] [0x0000000170bbf000] [warning] [SupportParameters.hpp:214 SupportParameters] tree support default to organic support",
-   "[2026-11-27 09:18:09.710518] [0x00000001717e3000] [warning] [SupportParameters.hpp:214 SupportParameters] tree support default to organic support",
-   "[2026-11-27 09:18:09.710526] [0x0000000172407000] [warning] [SupportParameters.hpp:214 SupportParameters] tree support default to organic support",
-   "[2026-11-27 09:18:09.710539] [0x000000016ff9b000] [warning] [SupportParameters.hpp:214 SupportParameters] tree support default to organic support",
-   "[2026-11-27 09:18:13.526779] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535)."
-  ],
-  "plates_in_file": 1,
-  "hours": [
-   7.0
-  ],
-  "grams": [
-   188.44
-  ],
-  "support_used": [
-   "false"
-  ]
- },
- {
-  "plate": "node_plate_B",
-  "exit": 0,
-  "file": "node_plate_B.3mf",
-  "notes": [
-   "[2026-11-26 21:27:22.082870] [0x00000002082b9300] [warning] [BambuStudio.cpp:1917 run] cli mode, Current BambuStudio Version 02.09.02.62",
-   "[2026-11-26 21:27:22.101848] [0x00000002082b9300] [warning] [BambuStudio.cpp:4605 run] no filament colors found in projects",
-   "[2026-11-26 21:27:24.614685] [0x000000016df33000] [warning] [SupportParameters.hpp:214 SupportParameters] tree support default to organic support",
-   "[2026-11-26 21:27:24.614712] [0x00000002082b9300] [warning] [SupportParameters.hpp:214 SupportParameters] tree support default to organic support",
-   "[2026-11-26 21:27:26.879349] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535)."
-  ],
-  "plates_in_file": 1,
-  "hours": [
-   5.07
-  ],
-  "grams": [
-   104.08
-  ],
-  "support_used": [
-   "false"
-  ]
- }
-]
+{
+ "project": "microclimate_nodes",
+ "exit": 0,
+ "file": "microclimate_nodes.3mf",
+ "notes": [
+  "[2026-11-29 18:57:54.666458] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-11-29 18:57:58.966248] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-11-29 18:58:04.904039] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-11-29 18:58:05.966383] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-11-29 18:58:09.410758] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535)."
+ ],
+ "changed_from_stock": [
+  "bottom_shell_layers",
+  "brim_type",
+  "enable_wrapping_detection",
+  "sparse_infill_pattern",
+  "wall_generator",
+  "wall_loops",
+  "eng_plate_temp",
+  "eng_plate_temp_initial_layer",
+  "hot_plate_temp",
+  "hot_plate_temp_initial_layer",
+  "textured_plate_temp",
+  "textured_plate_temp_initial_layer"
+ ],
+ "plates": [
+  {
+   "plate": 1,
+   "name": "Node fit test",
+   "hours": 1.78,
+   "grams": 38.61,
+   "support_used": "false",
+   "objects": [
+    "bucket.stl",
+    "carrier.stl",
+    "test_corner_body.stl",
+    "test_corner_lid.stl",
+    "test_deck.stl",
+    "test_hall.stl",
+    "test_mast.stl",
+    "test_snap.stl",
+    "test_tower.stl"
+   ],
+   "expected": [
+    "bucket.stl",
+    "carrier.stl",
+    "test_corner_body.stl",
+    "test_corner_lid.stl",
+    "test_deck.stl",
+    "test_hall.stl",
+    "test_mast.stl",
+    "test_snap.stl",
+    "test_tower.stl"
+   ],
+   "probe_strip_gap_mm": 33.2
+  },
+  {
+   "plate": 2,
+   "name": "Node: funnel + shield",
+   "hours": 5.09,
+   "grams": 104.35,
+   "support_used": "false",
+   "objects": [
+    "funnel.stl",
+    "shield.stl"
+   ],
+   "expected": [
+    "funnel.stl",
+    "shield.stl"
+   ],
+   "probe_strip_gap_mm": 14.3
+  },
+  {
+   "plate": 3,
+   "name": "Node: body + lid",
+   "hours": 7.06,
+   "grams": 190.96,
+   "support_used": "false",
+   "objects": [
+    "body.stl",
+    "bucket.stl",
+    "carrier.stl",
+    "lid.stl",
+    "screen.stl"
+   ],
+   "expected": [
+    "body.stl",
+    "bucket.stl",
+    "carrier.stl",
+    "lid.stl",
+    "screen.stl"
+   ],
+   "probe_strip_gap_mm": 14.7
+  },
+  {
+   "plate": 4,
+   "name": "Gateway fit test",
+   "hours": 0.84,
+   "grams": 15.94,
+   "support_used": "false",
+   "objects": [
+    "gw_gland.stl",
+    "gw_gland.stl",
+    "gw_gland_b.stl",
+    "gw_gland_b.stl",
+    "gw_test_cradle.stl",
+    "gw_test_rail.stl",
+    "gw_test_roof.stl"
+   ],
+   "expected": [
+    "gw_gland.stl",
+    "gw_gland.stl",
+    "gw_gland_b.stl",
+    "gw_gland_b.stl",
+    "gw_test_cradle.stl",
+    "gw_test_rail.stl",
+    "gw_test_roof.stl"
+   ],
+   "probe_strip_gap_mm": 79.8
+  },
+  {
+   "plate": 5,
+   "name": "Gateway box",
+   "hours": 5.07,
+   "grams": 137.47,
+   "support_used": "false",
+   "objects": [
+    "gw_body.stl",
+    "gw_gland.stl",
+    "gw_gland.stl",
+    "gw_gland_b.stl",
+    "gw_gland_b.stl",
+    "gw_lid.stl"
+   ],
+   "expected": [
+    "gw_body.stl",
+    "gw_gland.stl",
+    "gw_gland.stl",
+    "gw_gland_b.stl",
+    "gw_gland_b.stl",
+    "gw_lid.stl"
+   ],
+   "probe_strip_gap_mm": 51.7
+  }
+ ],
+ "plates_as_planned": true
+}
