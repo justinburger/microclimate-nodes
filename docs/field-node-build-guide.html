@@ -56,6 +56,9 @@ figure{margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
 figcaption{font-size:13.5px;color:var(--muted)}
 .exploded{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px;align-items:start}
 @media (max-width:760px){.exploded{grid-template-columns:1fr}}
+.exploded.slim{grid-template-columns:minmax(0,3fr) minmax(0,7fr)}
+@media (max-width:760px){.exploded.slim{grid-template-columns:1fr}.exploded.slim figure{max-width:300px}}
+.figs.four{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
 .pin{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#17211e;color:#fff;
   font-family:var(--mono);font-size:13px;display:flex;align-items:center;justify-content:center}
 ol.parts{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px;counter-reset:p}
@@ -76,10 +79,15 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
 <div class="wrap">
 
 <header>
-  <div class="eyebrow">Burger Family Farm · build sheet v7, plate 3 laid out again after a warped lid · 29 Nov 2026</div>
+  <div class="eyebrow">Burger Family Farm · build sheet v8, temperature and humidity node added · 5 Dec 2026</div>
   <h1>Microclimate Field Nodes</h1>
   <p class="lede">Thirty identical stations that report air temperature, humidity, sunlight and water falling on them (rain or sprinklers) every five minutes over LoRa. Each runs for years on two lithium AA cells. One printed ASA enclosure, about 120 mm across, clamps to any post. The print plates are sliced and ready; this sheet has the parts, the order to print in, and what it takes to receive and record the data.</p>
 </header>
+
+<section class="callout">
+  <h3>New on 5 Dec: a node with no rain gauge</h3>
+  <p>A second, smaller node that measures temperature and humidity only. It prints on one plate instead of two (about 6.5 hours and 150 g of ASA), costs about $34, and has two bodies: one clamps to a post like the full node, one hangs from above by an eye on its roof. It uses the full node's radiation shield and sensor carrier, so the two kinds of node read alike. See <a href="#th">Temperature and humidity node</a> below. It is drawn, checked in CAD and sliced. It has not been printed.</p>
+</section>
 
 <section class="callout">
   <h3>The board is now the Heltec Mesh Node T114</h3>
@@ -89,8 +97,8 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
 <div class="stats">
   <div class="stat"><b>$44</b><span>per node, filament included</span></div>
   <div class="stat"><b>$1,570</b><span>30 nodes, gateway and supplies, in whole packs</span></div>
-  <div class="stat"><b>12.1 h</b><span>print time per node, two plates (sliced)</span></div>
-  <div class="stat"><b>295 g</b><span>white ASA per node, no supports (sliced)</span></div>
+  <div class="stat"><b>12.2 h</b><span>print time per node, two plates (sliced)</span></div>
+  <div class="stat"><b>296 g</b><span>white ASA per node, no supports (sliced)</span></div>
   <div class="stat"><b>0.3 mm</b><span>rain per bucket tip (2.95 mL, modelled)</span></div>
 </div>
 
@@ -101,6 +109,7 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
     <tr><td><b>Body</b></td><td>The south roof is now plain: no panel recess, no wire slot, and thinned to the normal 1.6 mm wall. With no panel the node no longer has to face south. Mount it whichever way suits the post.</td></tr>
     <tr><td><b>Lid</b></td><td>The battery pocket takes a 2 × AA holder (59 × 34 mm, 16 mm tall). The board now sits on a raised deck beside it, 11 mm above the lid, with the sensor cable, the battery plug and all the wiring underneath. Changed 27 Nov for the T114.</td></tr>
     <tr><td><b>Shield and carrier</b></td><td>Not a battery change, but found while slicing. The carrier's twist-lock is now two snap tabs, the shield's airflow windows are narrower (twelve at 5.4 mm instead of six at 13 mm) so they bridge cleanly, and each shield leg has a thin web under it.</td></tr>
+    <tr><td><b>Body, 5 Dec</b></td><td>The four lid screw ears are 11 mm tall instead of 7, and their holes 10.2 mm deep instead of 6.4. An M3 × 12 through the shield's leg and the lid reaches 7.1 mm into the body, so as first drawn it met the end of the hole 0.7 mm before the lid was tight. Plates 1 and 3 changed. On a body or a fit-test corner printed before 5 Dec, use M3 × 10 for the lid screws.</td></tr>
     <tr><td><b>Everything else</b></td><td>Unchanged: funnel, bucket, leaf screen, light tower, post saddle.</td></tr>
   </table></div>
   <p class="sub">Parts dropped from the order: solar panel, LiPo battery. Parts added: two Energizer Ultimate Lithium AAs, a holder and one diode. The battery plug lead comes in the box with the board.</p>
@@ -113,25 +122,29 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
     <tr><th>Plate</th><th>Name in the file</th><th>What is on it</th><th class="n">Time</th><th class="n">ASA</th></tr>
     <tr><td>1</td><td>Node fit test</td><td>Nine small pieces: cuts of the real parts that prove the fits, plus a real bucket and carrier. Print this first.</td><td class="n">1.8 h</td><td class="n">39 g</td></tr>
     <tr><td>2</td><td>Node: funnel + shield</td><td>Funnel and radiation shield, with a 6 mm outer brim</td><td class="n">5.1 h</td><td class="n">104 g</td></tr>
-    <tr><td>3</td><td>Node: body + lid</td><td>Body, lid with mast (6 mm outer brim on the lid), bucket, sensor carrier, leaf screen</td><td class="n">7.1 h</td><td class="n">191 g</td></tr>
+    <tr><td>3</td><td>Node: body + lid</td><td>Body, lid with mast (6 mm outer brim on the lid), bucket, sensor carrier, leaf screen</td><td class="n">7.1 h</td><td class="n">192 g</td></tr>
     <tr><td>4</td><td>Gateway fit test</td><td>Three small cuts of the gateway box and both sizes of gland halves (see the <a href="gateway-box.html">Gateway Box</a> sheet)</td><td class="n">0.8 h</td><td class="n">16 g</td></tr>
     <tr><td>5</td><td>Gateway box</td><td>Gateway body, lid with the board mast and the PoE splitter cradle, gland halves</td><td class="n">5.1 h</td><td class="n">137 g</td></tr>
-    <tr class="total"><td colspan="3">One node (plates 2 and 3)</td><td class="n">12.1 h</td><td class="n">295 g</td></tr>
-    <tr class="total"><td colspan="3">Thirty nodes: plates 2 and 3, thirty times each</td><td class="n">364 h</td><td class="n">8.9 kg</td></tr>
+    <tr><td>6</td><td>Temp + humidity node: post mount</td><td>One whole node: round body with the post saddle, lid, shield, sensor carrier. 6 mm outer brim on the body, lid and shield.</td><td class="n">6.7 h</td><td class="n">152 g</td></tr>
+    <tr><td>7</td><td>Temp + humidity node: hanging</td><td>One whole node: round body with the hanging eye, and the same lid, shield and carrier as plate 6</td><td class="n">6.4 h</td><td class="n">143 g</td></tr>
+    <tr class="total"><td colspan="3">One full node (plates 2 and 3)</td><td class="n">12.2 h</td><td class="n">296 g</td></tr>
+    <tr class="total"><td colspan="3">Thirty full nodes: plates 2 and 3, thirty times each</td><td class="n">367 h</td><td class="n">8.9 kg</td></tr>
+    <tr class="total"><td colspan="3">One temperature and humidity node (plate 6 or plate 7, once)</td><td class="n">6.7 or 6.4 h</td><td class="n">152 or 143 g</td></tr>
   </table></div>
   <div class="figs">
     <figure><div class="plate"><img src="img/plate-2.png" alt="Plate 2 seen from above"></div><figcaption>Plate 2: funnel (rim down) and shield (printed upside down on its top ring and four leg pads).</figcaption></figure>
     <figure><div class="plate"><img src="img/plate-3.png" alt="Plate 3 seen from above"></div><figcaption>Plate 3 from above: lid, body, leaf screen, bucket and carrier.</figcaption></figure>
+    <figure><div class="plate"><img src="img/plate-6.png" alt="Plate 6 seen from above"></div><figcaption>Plate 6 from above: round body with its saddle, carrier, lid and shield (upside down). Plate 7 is the same with the hanging body.</figcaption></figure>
   </div>
   <div class="two">
     <div>
       <h3>Settings baked into the file</h3>
-      <p>0.2 mm layers, 4 walls with the Arachne wall generator (it fills the 1.0 to 1.6 mm walls solid, where the stock setting would leave a seam down the middle), 5 top and bottom layers, 15% gyroid, no supports, nozzle 260 °C, bed 100 °C (the figure in Bambu's own ASA preset for this printer; the generic preset says 90), and nozzle clumping detection on, which Bambu Studio recommends for ASA. Every plate is laid out clear of the strip at the back of the bed that the printer uses for that check. The funnel, the shield and both lids carry their own wide-brim setting, and the lids print as a solid plate. If the spool is Bambu's own ASA, switch the filament preset to it and re-slice.</p>
+      <p>0.2 mm layers, 4 walls with the Arachne wall generator (it fills the 1.0 to 1.6 mm walls solid, where the stock setting would leave a seam down the middle), 5 top and bottom layers, 15% gyroid, no supports, nozzle 260 °C, bed 100 °C (the figure in Bambu's own ASA preset for this printer; the generic preset says 90), and nozzle clumping detection on, which Bambu Studio recommends for ASA. Every plate is laid out clear of the strip at the back of the bed that the printer uses for that check. The funnel, both shields, all three lids and the two round bodies carry their own wide-brim setting, and the lids print as a solid plate. If the spool is Bambu's own ASA, switch the filament preset to it and re-slice.</p>
       <p>Close the door, leave the aux fan off, dry the filament, and let the chamber warm for ten minutes before plate 3: the P2S chamber is not heated and owners report corner lifting on large ASA parts started cold.</p>
     </div>
     <div>
       <h3>What the slicer checked, and what it cannot</h3>
-      <p>All five plates slice with no supports and no warnings. Its first pass flagged the shield's wide windows as unprintable overhangs, which is what led to the narrower windows.</p>
+      <p>All seven plates slice with no supports and no warnings. Its first pass flagged the shield's wide windows as unprintable overhangs, which is what led to the narrower windows.</p>
       <p>Printing started on 29 Nov 2026. The first try at plate 3 lifted a corner of the lid early in the print: the lid sat in the front left corner of the bed with no brim, and its 2.4 mm plate had a thin sparse core capped by a layer printed with the fan at 80%. The plate was changed that day: the lid sits 22 mm in from the edge, has a 6 mm brim, prints solid, and the bed runs at 100 °C. That layout has not been printed yet.</p>
       <p>The fit test is 39 g and under two hours before committing seven hours to a body. Buy 10 kg of white ASA for the full run.</p>
     </div>
@@ -147,7 +160,7 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
     <tr><td>Shield ring and carrier</td><td>The carrier pushes in, clicks, and holds when shaken. It comes out with a firm pull.</td><td>Too loose or too tight: change <span class="mono">SNAP_H</span> by 0.2 mm.</td></tr>
     <tr><td>Bucket</td><td>The 5 × 2 mm magnets press into the end pockets. The 2 mm pin spins freely in the hub.</td><td>Adjust <span class="mono">MAG_D</span> or <span class="mono">PIN_D</span> clearance.</td></tr>
   </table></div>
-  <p class="sub">Every name above is a number in <span class="mono">cad/params.py</span>. After a change, <span class="mono">cad/build.py</span> regenerates the parts and <span class="mono">print/make_plates.py</span> re-slices all five plates in about a minute.</p>
+  <p class="sub">Every name above is a number in <span class="mono">cad/params.py</span>. After a change, <span class="mono">cad/build.py</span> regenerates the parts (<span class="mono">cad/thnode_build.py</span> for the temperature and humidity node) and <span class="mono">print/make_plates.py</span> re-slices every plate in a few minutes.</p>
 </section>
 
 <section>
@@ -184,6 +197,75 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
     <figure><div class="plate"><img src="img/iso-nw.png" alt="View showing the post saddle"></div>
       <figcaption>Post side. Two hose clamps pass behind the V-blocks. Fits a ½ in EMT stake, a T-post or a greenhouse leg.</figcaption></figure>
   </div>
+</section>
+
+<section id="th">
+  <h2>Temperature and humidity node</h2>
+  <p class="sub">The same board, cells, radio and firmware as the full node, with the rain gauge and the light sensor left off. What remains is a round dry pod, 100 mm across, with a cone roof, over the full node's radiation shield. Print plate 6 for a post or plate 7 to hang it. Each plate is one whole node.</p>
+  <div class="exploded slim">
+    <figure>
+      <div class="plate">
+        <img src="img/th-exploded.png" alt="Exploded view of the temperature and humidity node, hanging version">
+        <span class="pin" style="left:73%;top:22%">1</span>
+        <span class="pin" style="left:74%;top:43%">2</span>
+        <span class="pin" style="left:38%;top:45%">3</span>
+        <span class="pin" style="left:14%;top:52%">4</span>
+        <span class="pin" style="left:87%;top:76%">5</span>
+        <span class="pin" style="left:71%;top:96%">6</span>
+      </div>
+      <figcaption>The hanging version, rendered from the CAD model. The brown block stands in for the AA holder and the green one for the board.</figcaption>
+    </figure>
+    <ol class="parts">
+      <li><div><b>Body, in two versions</b><span>A closed pod with a 45° cone roof, so it prints with no supports and sheds rain. It is 100 mm across, wider than the 92 mm shield, so it shades the shield from high sun. The post version has the full node's V-block saddle on one side; the hanging version has an eye on the roof instead. Nothing else differs.</span></div></li>
+      <li><div><b>Board</b><span>Heltec T114 on the same raised deck as the full node: metal shield up, wiring underneath, USB socket at the open end.</span></div></li>
+      <li><div><b>AA holder, on its edge</b><span>The 2 × AA holder stands on its long edge between two end brackets, cells facing the lid's rim. It cannot lie flat in a round lid with the cable hole in the middle.</span></div></li>
+      <li><div><b>Lid</b><span>Closes the pod from below on the full node's joint: tongue, groove, 2 mm cord and four M3 × 12 screws into inserts. It fits in any of four positions. A post beside the board holds the antenna upright.</span></div></li>
+      <li><div><b>Radiation shield</b><span>The full node's roof cone, five louvres and 40 mm chamber, unchanged, on four equal legs that hang from the same four screws.</span></div></li>
+      <li><div><b>Sensor carrier</b><span>The very same printed part as the full node's. It snaps into the bottom of the shield with the temperature and humidity board on it.</span></div></li>
+    </ol>
+  </div>
+  <div class="figs four">
+    <figure><div class="plate"><img src="img/th-post.png" alt="Post version seen from the post side"></div>
+      <figcaption>Post version. Two hose clamps pass through the tunnels behind the V-block. With a ½ in EMT stake in the V there is about 16 mm of air between the stake and the shield.</figcaption></figure>
+    <figure><div class="plate"><img src="img/th-hang.png" alt="Hanging version"></div>
+      <figcaption>Hanging version. The eye has a 9 mm hole for a hook, a wire, a cord or a cable tie.</figcaption></figure>
+    <figure><div class="plate"><img src="img/th-section.png" alt="Section through the post version"></div>
+      <figcaption>Section. The sensor cable runs from the carrier up the middle of the shield and through the collar in the centre of the lid, under the board.</figcaption></figure>
+    <figure><div class="plate"><img src="img/th-lid.png" alt="The lid with the AA holder and the board in place"></div>
+      <figcaption>The lid, loaded: AA holder on edge in its brackets, board on its deck behind it, antenna post at the back.</figcaption></figure>
+  </div>
+  <div class="two">
+    <div>
+      <h3>Parts for one</h3>
+      <div class="tbl"><table>
+        <tr><th>Part</th><th class="n">Post</th><th class="n">Hanging</th></tr>
+        <tr><td>Board, temperature and humidity sensor, half a sensor cable</td><td class="n">$24.01</td><td class="n">$24.01</td></tr>
+        <tr><td>Two cells, holder, diode</td><td class="n">$3.71</td><td class="n">$3.71</td></tr>
+        <tr><td>Four inserts, four M3 × 12, 0.3 m of cord</td><td class="n">$0.77</td><td class="n">$0.77</td></tr>
+        <tr><td>Two hose clamps</td><td class="n">$2.00</td><td class="n"></td></tr>
+        <tr><td>White ASA, 152 g or 143 g (sliced)</td><td class="n">$3.64</td><td class="n">$3.42</td></tr>
+        <tr class="total"><td>One node</td><td class="n">$34.13</td><td class="n">$31.91</td></tr>
+      </table></div>
+      <p class="sub" style="margin-top:10px">Same items and prices as the table under Parts for one node. Not needed: the light sensor, the Hall switch, both magnets, the pivot pin, the two funnel screws and their inserts. One 400 mm sensor cable cut in half does two of these nodes.</p>
+    </div>
+    <div>
+      <h3>Firmware</h3>
+      <p>Same program, built without the rain and light parts. In <span class="mono">firmware/node</span> run <span class="mono">../.venv/bin/pio run -e node_th -t upload</span>. If the board has to be loaded by dragging a file, the file is <span class="mono">.pio/build/node_th/fieldnode.uf2</span>. It reports every five minutes like the full node, leaves the rain pin unused so it cannot count phantom rain, and marks each packet as coming from a node with no rain gauge.</p>
+      <p>On Hermes these nodes show a temperature, a humidity, a battery and a signal. The light and rain columns show a dash: their rain is stored as unknown, never as zero, and the metrics carry no rain or light figure for them, so the rain and light charts leave them out. Checked on Hermes on 5 Dec with two simulated nodes, which were then purged.</p>
+      <h3>Which one where</h3>
+      <p>Post version outdoors, on a stake or a T-post. Hanging version under cover: a hoop house purlin, a greenhouse truss, a barn rafter. It hangs free, so in open wind it will swing.</p>
+    </div>
+  </div>
+  <h3>Putting one together</h3>
+  <ol class="steps">
+    <li>Set four inserts in the body's ears from below.</li>
+    <li>Stand the AA holder on its long edge between the two brackets on the lid, on a strip of foam tape, with the cells facing the rim.</li>
+    <li>Wire it as the Wiring table below, leaving out the Hall switch and the light sensor: diode in the holder's + lead, a plug lead to the Vbat socket, and one sensor pigtail on GND, Ve, 0.16 and 0.13. Test, then conformal coat the board with the same masking.</li>
+    <li>Lower the board onto its deck, metal shield up, USB socket at the open end. Clip the antenna on and tie it upright to the post with a small cable tie in each pair of notches.</li>
+    <li>Temperature board onto the carrier, cable up through the shield's top ring and the lid's collar. Seal the collar hole with silicone.</li>
+    <li>Lay the cord in the body's groove, fit the cells, bring the lid up into the body, put the shield's four legs under the lid's ears and fit four M3 × 12 screws.</li>
+    <li>Snap the carrier into the shield. Clamp it to the post with two hose clamps through the saddle, or hang it by the eye.</li>
+  </ol>
 </section>
 
 <section>
@@ -228,7 +310,7 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
       <h3>Software: built, waiting for hardware</h3>
       <div class="tbl"><table>
         <tr><th>Piece</th><th>State</th></tr>
-        <tr><td><b>Hermes ingest</b></td><td><span class="tag live">live</span> <span class="mono">microclimate.service</span> on port 8720. 20 tests pass. Checked end to end on Hermes with simulated nodes, which were then purged.</td></tr>
+        <tr><td><b>Hermes ingest</b></td><td><span class="tag live">live</span> <span class="mono">microclimate.service</span> on port 8720. 23 tests pass. Checked end to end on Hermes with simulated nodes, which were then purged.</td></tr>
         <tr><td><b>Metrics</b></td><td><span class="tag live">live</span> Added to Hermes' existing exporter; Prometheus on Sentinel is already scraping it.</td></tr>
         <tr><td><b>Dashboard</b></td><td><span class="tag live">live</span> "Microclimate field nodes" in Grafana's Farm folder. Empty until a node reports, so not yet seen with data.</td></tr>
         <tr><td><b>Node firmware</b></td><td>Ported to the T114 on 27 Nov. Compiles (93 KB of 796 KB). Not run on a board yet.</td></tr>
@@ -293,8 +375,8 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
     <tr><td>Pivot pin</td><td><a href="https://www.amazon.com/dp/B0F6CWQQ95">Stainless dowel pin 2 × 30 mm</a>, 50 for $6.79</td><td class="n">1</td><td class="n">$0.14</td><td class="n">$0.14</td><td><span class="tag live">live</span></td></tr>
     <tr><td>Lid seal</td><td><a href="https://www.amazon.com/dp/B0DNT7VWFS">Silicone foam cord 2 mm</a>, 8.5 m for $8.39, 0.45 m per node</td><td class="n">1</td><td class="n">$0.44</td><td class="n">$0.44</td><td><span class="tag live">live</span></td></tr>
     <tr><td>Clamps</td><td><a href="https://www.amazon.com/dp/B091YTHC3F">All-stainless hose clamp, SAE #20</a>, 16 for $15.99. Fits a ½ in EMT stake; buy SAE #28 for T-posts.</td><td class="n">2</td><td class="n">$1.00</td><td class="n">$2.00</td><td><span class="tag live">live</span></td></tr>
-    <tr><td>Filament</td><td><a href="https://www.amazon.com/dp/B09DKN3S9J">Polymaker ASA, white</a>, $23.99 per kg, 295 g per node (sliced)</td><td class="n"></td><td class="n"></td><td class="n">$7.08</td><td><span class="tag live">live</span></td></tr>
-    <tr class="total"><td colspan="4">One node</td><td class="n">$44.35</td><td></td></tr>
+    <tr><td>Filament</td><td><a href="https://www.amazon.com/dp/B09DKN3S9J">Polymaker ASA, white</a>, $23.99 per kg, 296 g per node (sliced)</td><td class="n"></td><td class="n"></td><td class="n">$7.10</td><td><span class="tag live">live</span></td></tr>
+    <tr class="total"><td colspan="4">One node</td><td class="n">$44.37</td><td></td></tr>
   </table></div>
 
   <div class="two">
@@ -399,6 +481,7 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
     <tr><td>Radiation shield accuracy</td><td>No published error for a printed shield of this size was found. Passive shields typically read 1 to 2 °C high in calm full sun. The 48 hour comparison measures it.</td></tr>
     <tr><td>Light sensor board size</td><td>Adafruit does not publish the 4162's outline in its feed. The tower pocket assumes 17.8 × 16.6 mm. Measure the first one.</td></tr>
     <tr><td>Heltec shipping, DigiKey price</td><td>The T114's $17.90 was read from Heltec's store on 27 Nov. It ships from China and the store shows shipping only at checkout. DigiKey blocks automated checks, so the Hall switch's $0.90 is from search results.</td></tr>
+    <tr><td>Temperature and humidity node</td><td>Drawn and sliced on 5 Dec, never printed. The CAD checks pass: no part overlaps another, the loaded lid goes up through the opening with 1.8 mm to spare all round, and a stake in the saddle clears the shield. Its lid joint, board deck, shield and carrier are the full node's, so plate 1 proves those fits for both. Two things are new and unproven: the AA holder's fit between its brackets (the pocket is 59 × 16.6 mm for a 58 × 14 mm holder with the cells standing proud; adjust <span class="mono">TH_BAT_L</span> and <span class="mono">TH_BAT_T</span> in <span class="mono">cad/thnode_params.py</span>), and the roof, a 45° cone whose flat cap bridges 13 mm inside. The hanging eye carries about 200 g on a section of 88 mm², which is a load of about 0.02 MPa across the layers: a calculation, not a pull test. Its firmware build compiles and has never run on a board.</td></tr>
     <tr><td>Gateway box</td><td>Drawn, checked in CAD and sliced, never printed. Redrawn on 29 Nov to take its power over Ethernet. Its own 50 minute fit test (plate 4) covers the board seat, the splitter cradle, the antenna bulkhead hole and the cable opening. See the <a href="gateway-box.html">Gateway Box</a> sheet.</td></tr>
     <tr><td>Node firmware</td><td>Ported to the T114 and compiles. Its packet code is the same file the server's tests check byte for byte. Never run on a board: sleep current, sensor reads, rain counting and radio range are all untested until hardware arrives.</td></tr>
     <tr><td>Gateway firmware</td><td>Compiles cleanly. Never run on a board: WiFi, the display and the hand-off to Hermes are untested until hardware arrives.</td></tr>

@@ -21,8 +21,9 @@ Each node is one printed ASA enclosure about 120 mm across that clamps to a post
 | **Reporting** | Every 5 minutes, every minute while the bucket is tipping |
 | **Radio** | LoRa at 918.0 MHz, every node straight to one gateway (a star, not a mesh) |
 | **Power** | 2 x Energizer Ultimate Lithium AA, about 0.8 mAh a day by estimate |
-| **Cost** | $44.35 per node with filament; about $1,570 for 30 nodes, the gateway and supplies |
-| **Printing** | 12.1 hours and 295 g of white ASA per node, two plates, no supports |
+| **Cost** | $44.37 per node with filament; about $1,570 for 30 nodes, the gateway and supplies |
+| **Printing** | 12.2 hours and 296 g of white ASA per node, two plates, no supports |
+| **Without the rain gauge** | A smaller [temperature and humidity node](#temperature-and-humidity-node): one plate, about 6.5 hours and 150 g, about $34, for a post or to hang from above |
 
 ## How it works
 
@@ -68,10 +69,39 @@ Nodes send raw sensor values and a running count of bucket tips. Calibration liv
 
 The gateway box is three more parts (`gw_body`, `gw_lid`, and a two-half cable gland) that reuse the node's lid joint and post saddle. It is powered over its Ethernet cable: a small PoE splitter stands in the box beside the board, so the gateway can sit on a pole or roof mast with no outlet nearby. It still sends readings over WiFi.
 
+### Temperature and humidity node
+
+Where rain and sunlight are not needed, a second enclosure carries the same board, cells and radio with only the temperature and humidity sensor: a round dry pod, 100 mm across, with a 45° cone roof, over the same radiation shield.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/img/th-post.png" width="230" alt="Temperature and humidity node with the post saddle"></td>
+    <td align="center"><img src="docs/img/th-hang.png" width="210" alt="Temperature and humidity node with the hanging eye"></td>
+    <td align="center"><img src="docs/img/th-section.png" width="230" alt="Section through the pod and the shield"></td>
+    <td align="center"><img src="docs/img/th-lid.png" width="250" alt="The lid with the AA holder on its edge and the board on its deck"></td>
+  </tr>
+  <tr>
+    <td align="center">Post version</td>
+    <td align="center">Hanging version</td>
+    <td align="center">Section</td>
+    <td align="center">The lid, loaded</td>
+  </tr>
+</table>
+
+| Part | What it does |
+|---|---|
+| **`th_body_post`** | The pod with the node's V-block saddle on one side and two tunnels for hose clamps. Fits a ½ in EMT stake or a T-post. |
+| **`th_body_hang`** | The same pod with an eye on the roof instead: a 9 mm hole for a hook, a wire, a cord or a cable tie. |
+| **`th_lid`** | Closes either body from below on the node's own joint (tongue, groove, 2 mm cord, four M3 x 12 into inserts). Carries the board on the node's deck, the AA holder standing on its long edge between two brackets, and a post for the antenna. |
+| **`th_shield`** | The node's shield, unchanged apart from four equal legs that reach this lid's screws. |
+| **`carrier`** | The same printed part as the node's. |
+
+Use one body or the other; everything else is common to both. Because the shield and the carrier are the full node's, the two kinds of node can be compared with each other. The pod is 8 mm wider than the shield, so it shades it from high sun, and a stake in the saddle clears the shield by about 16 mm.
+
 ## What is in the repository
 
 ```
-cad/         Parametric CadQuery models. Every dimension is in params.py and gateway_params.py.
+cad/         Parametric CadQuery models. Every dimension is in params.py, gateway_params.py and thnode_params.py.
 print/       Scripts that lay out and slice the plates with Bambu Studio's command line, and the P2S presets they use.
 firmware/
   node/      Field node, Heltec Mesh Node T114 (nRF52840 + SX1262)
@@ -94,6 +124,7 @@ python3.11 -m venv .venv
 cd cad
 ../.venv/bin/python build.py            # node: STL and STEP per part, plus report.json
 ../.venv/bin/python gateway_build.py    # gateway box, with its clearance checks
+../.venv/bin/python thnode_build.py     # temperature and humidity node, with its clearance checks
 ../.venv/bin/python check_print.py      # lists every surface that would need support
 ../.venv/bin/python sim_bucket.py       # how much water tips the bucket
 ../.venv/bin/python render.py           # preview pictures
@@ -114,11 +145,13 @@ python3 make_plates.py
 |---|---|---|---|---|
 | 1 | Node fit test | Small cuts of every tight fit. Print this first. | 1.8 h | 39 g |
 | 2 | Node: funnel + shield | funnel, shield (6 mm outer brim) | 5.1 h | 104 g |
-| 3 | Node: body + lid | body, lid (6 mm outer brim, solid plate), bucket, carrier, screen | 7.1 h | 191 g |
+| 3 | Node: body + lid | body, lid (6 mm outer brim, solid plate), bucket, carrier, screen | 7.1 h | 192 g |
 | 4 | Gateway fit test | roof, rail and cradle cuts, cable gland in two sizes | 0.8 h | 16 g |
 | 5 | Gateway box | gateway body, lid with board mast and PoE splitter cradle, cable gland | 5.1 h | 137 g |
+| 6 | Temp + humidity node: post mount | one whole node: body with the post saddle, lid, shield, carrier | 6.7 h | 152 g |
+| 7 | Temp + humidity node: hanging | one whole node: body with the hanging eye, lid, shield, carrier | 6.4 h | 143 g |
 
-One node is plates 2 and 3. Settings are Bambu Studio's own presets for the P2S with a 0.4 mm nozzle, 0.20 mm layers and Generic ASA, changed to Arachne walls, 4 wall loops, no supports, nozzle clumping detection on and the bed at 100 °C (the figure in Bambu's own ASA preset for this printer; Generic ASA says 90). Every part has a fixed place in `make_plates.py`, clear of the P2S's clumping-detection strip.
+One full node is plates 2 and 3. A temperature and humidity node is plate 6 or plate 7 on its own. Settings are Bambu Studio's own presets for the P2S with a 0.4 mm nozzle, 0.20 mm layers and Generic ASA, changed to Arachne walls, 4 wall loops, no supports, nozzle clumping detection on and the bed at 100 °C (the figure in Bambu's own ASA preset for this printer; Generic ASA says 90). Every part has a fixed place in `make_plates.py`, clear of the P2S's clumping-detection strip.
 
 Wide flat parts warp in ASA. The first print of the node lid lifted at a corner: it sat in the front left corner of the bed with no brim, and the slicer had put a thin sparse core inside its 2.4 mm plate, capped by a layer printed with the fan at 80%. The lids now sit at least 20 mm from the bed edge, carry a 6 mm outer brim and print as a solid plate (7 bottom layers on those two parts). Start plate 3 with the door shut and the chamber warm. The times and weights are the slicer's own and are recorded in `print/plates.json`; `print/plate_layout.py` draws each plate's first layer against the strip.
 
@@ -136,6 +169,8 @@ cd ../gateway && ../.venv/bin/pio run         # build the gateway
 ```
 
 Flash either one with `../.venv/bin/pio run -t upload`. The node can also be flashed without tools: press its reset button twice and drag `.pio/build/node/fieldnode.uf2` onto the drive that appears.
+
+A temperature and humidity node runs the same program built without the rain and light parts: `../.venv/bin/pio run -e node_th -t upload` in `firmware/node` (the file to drag is then `.pio/build/node_th/fieldnode.uf2`). That build leaves the Hall pin unused, skips the light sensor, wakes only to report, and sets a flag in every packet saying the node has no rain gauge. The server then stores that node's rain as unknown, never as zero, and `status` shows a dash in its rain and light columns.
 
 To check that the code compiles without the real secrets:
 
@@ -164,7 +199,7 @@ Pin names are the ones printed on the back of the T114.
 
 ```bash
 cd server
-python3 test_microclimate.py          # 20 tests: codec, rain bookkeeping, HTTP endpoint
+python3 test_microclimate.py          # 23 tests: codec, rain bookkeeping, nodes with no rain gauge, HTTP endpoint
 python3 microclimate.py serve         # HTTP ingest on port 8720
 python3 microclimate.py status        # one line per node: last reading, rain today, battery, signal
 python3 microclimate.py simulate      # post fake packets from test nodes to a running server
@@ -194,7 +229,7 @@ The packet is 22 bytes, little-endian. It is defined in [`firmware/common/fieldn
 | 1-2 | Node id |
 | 3-4 | Sequence number |
 | 5 | Session: a random byte chosen at power-up, so the server knows the counters restarted |
-| 6 | Flags: sensor reads succeeded, heater pulsed, rain since last packet, boot packet, Hall level |
+| 6 | Flags: sensor reads succeeded, heater pulsed, rain since last packet, boot packet, Hall level, no rain gauge fitted |
 | 7-8 | Battery, millivolts |
 | 9-10 | SHT41 temperature, raw |
 | 11-12 | SHT41 humidity, raw |
@@ -229,7 +264,9 @@ No secret is in this repository. The two `secrets.h` files are ignored by git, a
 
 ## Parts and cost
 
-One node costs $44.35 at the prices read on 27 Nov 2026: $17.90 for the board, about $11 for the two sensors and their cable, about $4 for cells, holder and diode, about $4 for the Hall switch, magnets, lid seal, clamps and stainless hardware, and $7 of filament. Thirty nodes, the gateway with its PoE splitter and supplies bought in whole packs come to about $1,570 before shipping and tax. A three-node prototype order is about $380, and everything in it is part of the full order.
+One node costs $44.37 at the prices read on 27 Nov 2026: $17.90 for the board, about $11 for the two sensors and their cable, about $4 for cells, holder and diode, about $4 for the Hall switch, magnets, lid seal, clamps and stainless hardware, and $7 of filament. Thirty nodes, the gateway with its PoE splitter and supplies bought in whole packs come to about $1,570 before shipping and tax. A three-node prototype order is about $380, and everything in it is part of the full order.
+
+A temperature and humidity node costs about $34 on a post and about $32 hanging: it drops the light sensor, the Hall switch, the magnets, the pivot pin and two screws, and uses about half the filament.
 
 The exact items, sellers and links are in the build guide.
 
@@ -243,6 +280,7 @@ The exact items, sellers and links are in the build guide.
 | Tip volume | 2.95 mL per tip comes from a static balance model. Expect within about 25%, then calibrate each node. |
 | Board deck in the lid | Drawn from Heltec's dimension drawing and photos. The fit test proves it once a board is in hand. |
 | Radiation shield accuracy | Unmeasured. Passive shields typically read 1 to 2 °C high in calm full sun. |
+| Temperature and humidity node | Drawn, checked in CAD and sliced on 5 Dec 2026, never printed. Its lid joint, board deck, shield and carrier are the full node's, so the node fit test covers them. The AA holder's fit between its brackets is new and untested. The server stores its rain as unknown rather than zero and publishes no rain or light figure for it; that was checked with simulated nodes, not a real one. |
 
 The plan is to build three nodes and the gateway first and run the tests in the build guide (AA supply, sleep current under 25 µA, bucket volume, light window, range) before ordering thirty, then run all thirty side by side for 48 hours to measure their offsets.
 
