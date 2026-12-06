@@ -3,11 +3,13 @@
  "exit": 0,
  "file": "microclimate_nodes.3mf",
  "notes": [
-  "[2026-11-29 18:57:54.666458] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
-  "[2026-11-29 18:57:58.966248] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
-  "[2026-11-29 18:58:04.904039] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
-  "[2026-11-29 18:58:05.966383] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
-  "[2026-11-29 18:58:09.410758] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535)."
+  "[2026-12-05 20:36:24.208736] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-05 20:36:28.683595] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-05 20:36:34.949918] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-05 20:36:36.131313] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-05 20:36:39.633904] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-05 20:36:45.591336] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-05 20:36:51.665530] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535)."
  ],
  "changed_from_stock": [
   "bottom_shell_layers",
@@ -27,8 +29,8 @@
   {
    "plate": 1,
    "name": "Node fit test",
-   "hours": 1.78,
-   "grams": 38.61,
+   "hours": 1.8,
+   "grams": 38.88,
    "support_used": "false",
    "objects": [
     "bucket.stl",
@@ -73,8 +75,8 @@
   {
    "plate": 3,
    "name": "Node: body + lid",
-   "hours": 7.06,
-   "grams": 190.96,
+   "hours": 7.13,
+   "grams": 192.0,
    "support_used": "false",
    "objects": [
     "body.stl",
@@ -141,6 +143,46 @@
     "gw_lid.stl"
    ],
    "probe_strip_gap_mm": 51.7
+  },
+  {
+   "plate": 6,
+   "name": "Temp + humidity node: post mount",
+   "hours": 6.73,
+   "grams": 151.66,
+   "support_used": "false",
+   "objects": [
+    "carrier.stl",
+    "th_body_post.stl",
+    "th_lid.stl",
+    "th_shield.stl"
+   ],
+   "expected": [
+    "carrier.stl",
+    "th_body_post.stl",
+    "th_lid.stl",
+    "th_shield.stl"
+   ],
+   "probe_strip_gap_mm": 8.7
+  },
+  {
+   "plate": 7,
+   "name": "Temp + humidity node: hanging",
+   "hours": 6.36,
+   "grams": 142.53,
+   "support_used": "false",
+   "objects": [
+    "carrier.stl",
+    "th_body_hang.stl",
+    "th_lid.stl",
+    "th_shield.stl"
+   ],
+   "expected": [
+    "carrier.stl",
+    "th_body_hang.stl",
+    "th_lid.stl",
+    "th_shield.stl"
+   ],
+   "probe_strip_gap_mm": 8.7
   }
  ],
  "plates_as_planned": true

@@ -110,6 +110,17 @@ PLATES = [
     ("Gateway box", [
         ("gw_body", 128, 150, 0), ("gw_lid", 128, 80, 0, FLAT_LID),
         ("gw_gland", 205, 60, 0), ("gw_gland", 205, 80, 0), ("gw_gland_b", 205, 100, 0), ("gw_gland_b", 205, 120, 0)]),
+    # the temperature and humidity node (no rain gauge, no light sensor): each plate is one complete node.
+    # The lid, shield and carrier are the same on both; only the body differs (post saddle or hanging eye).
+    # (the lid sits 21 mm in from the left and front edges; the post body is turned so its saddle points left,
+    #  which keeps its round end clear of the probe strip; the tall bodies stand on two thin rings, so they
+    #  get the wide brim too)
+    ("Temp + humidity node: post mount", [
+        ("th_body_post", 94, 181, 90, WIDE_BRIM), ("th_lid", 70, 70, 0, FLAT_LID), ("th_shield", 186, 68, 0, WIDE_BRIM),
+        ("carrier", 205, 195, 0)]),
+    ("Temp + humidity node: hanging", [
+        ("th_body_hang", 104, 181, 0, WIDE_BRIM), ("th_lid", 70, 70, 0, FLAT_LID), ("th_shield", 186, 68, 0, WIDE_BRIM),
+        ("carrier", 205, 195, 0)]),
 ]
 
 
