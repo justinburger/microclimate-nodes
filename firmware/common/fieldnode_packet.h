@@ -16,6 +16,15 @@
 //   18-21  message check: low 4 bytes of SipHash-2-4(network key, bytes 0-17)
 //
 // The node sends raw values. Calibration (mL per tip, window factor, offsets) lives on the server.
+//
+// A soil node (flag FN_F_SOIL) keeps the same 22 bytes and uses the sensor fields for its own readings.
+// Each is the share of the supply voltage across the sensor when it is in series with a 10 kohm
+// resistor, 0..65535, so resistance = 10 kohm * share / (65535 - share). 65535 = nothing connected.
+//   9-10   soil thermistor (10 kohm NTC, B 3950)
+//   11-12  Watermark sensor 1
+//   13-14  Watermark sensor 2
+//   15     FN_SOIL_FORMAT
+//   16-17  0
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
@@ -42,6 +51,20 @@
 #define FN_F_BOOT 0x10    // one of the first packets after power-up
 #define FN_F_HALL_HI 0x20 // Hall switch output level right now
 #define FN_F_NO_RAIN 0x40 // this node has no rain gauge (temperature and humidity build): its tip count stays 0
+#define FN_F_SOIL 0x80    // soil node: bytes 9-15 carry soil readings (see above), and FN_F_SHT_OK / FN_F_ALS_OK stay clear
+//
+// A wind node shares that flag bit, the last one there was, and is told apart by byte 15. It also sets
+// FN_F_NO_RAIN, and FN_F_SHT_OK / FN_F_ALS_OK stay clear.
+//   9-12   0
+//   13-14  the most turns of the rotor in any FN_WIND_GUST_S seconds since the previous packet (the gust)
+//   15     FN_WIND_FORMAT
+//   16-17  turns of the rotor since power-up: a running count, like the bucket's tips, so a lost packet loses no wind
+#define FN_F_WIND FN_F_SOIL // the same bit: byte 15 says which kind of node sent the packet
+
+#define FN_SOIL_FORMAT 1    // byte 15 of a soil node's packet
+#define FN_SOIL_OPEN 0xFFFF // a soil reading with nothing connected
+#define FN_WIND_FORMAT 2    // byte 15 of a wind node's packet
+#define FN_WIND_GUST_S 3    // length of the gust window, seconds
 
 // VEML7700 setting indexes used in byte 15
 //   gain index: 0 = x1/8, 1 = x1/4, 2 = x1, 3 = x2
