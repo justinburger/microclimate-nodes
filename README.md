@@ -1,37 +1,51 @@
 # Microclimate Field Nodes
 
-Thirty battery-powered LoRa sensors that report temperature, humidity, sunlight and falling water (rain or sprinklers) every five minutes, so the microclimates around the farm can be compared: greenhouses, open ground, under trees.
+Battery-powered LoRa sensor nodes for comparing the microclimates around a farm: greenhouses, open ground, under trees, in the soil and in the wind. Four kinds of node share one board, one pair of AA cells, one 22-byte packet, one gateway and one server, so any mix of them reports to the same place.
 
-Each node is one printed ASA enclosure about 120 mm across that clamps to a post and runs for years on two lithium AA cells. This repository holds everything needed to build them: the enclosure CAD, the print files' recipe, the node and gateway firmware, and the service that receives and stores the data.
+Each node is a printed ASA enclosure that clamps to a post and is designed to run for years on two lithium AA cells. This repository holds everything needed to build them: the enclosure CAD, the print files' recipe, the node and gateway firmware, and the service that receives and stores the data.
 
-<p align="center">
-  <img src="docs/img/node.png" width="430" alt="Rendered field node: rain funnel on top, light tower, sloped electronics pod, louvred radiation shield underneath">
-</p>
+<table>
+  <tr>
+    <td align="center"><img src="docs/img/node.png" width="250" alt="Weather node: rain funnel on top, light tower, sloped electronics pod, louvred radiation shield underneath"></td>
+    <td align="center"><img src="docs/img/th-post.png" width="192" alt="Temperature and humidity node: round pod with a cone roof over a louvred radiation shield"></td>
+    <td align="center"><img src="docs/img/soil-post.png" width="178" alt="Soil node on a stake, three sensor cables running down"></td>
+    <td align="center"><img src="docs/img/wind-post.png" width="196" alt="Wind node on a stake: three cone cups turning over the round pod"></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="#weather-node">Weather node</a></td>
+    <td align="center"><a href="#temperature-and-humidity-node">Temperature and humidity node</a></td>
+    <td align="center"><a href="#soil-node">Soil node</a></td>
+    <td align="center"><a href="#wind-speed-node">Wind node</a></td>
+  </tr>
+</table>
+
+| | Weather node | Temperature and humidity node | Soil node | Wind node |
+|---|---|---|---|---|
+| **Measures** | Air temperature, humidity, sunlight, rain and sprinklers | Air temperature and humidity | Soil water tension at two depths, soil temperature | Mean wind speed and a three-second gust |
+| **With** | SHT41, VEML7700, a printed tipping bucket read by a Hall switch | SHT41 | Two Irrometer Watermark 200SS sensors and a thermistor probe | A printed three-cup rotor read by a reed switch |
+| **Mounts** | On a post | On a post, or hung from above | On a post, sensors buried | On a post |
+| **Prints as** | Plates 2 and 3: 12.2 h, 296 g | Plate 6 or 7: 6.7 h, 152 g | Plate 8: 4.2 h, 111 g | Plates 9 and 10: 4.8 h, 117 g |
+| **Costs about** | $44 | $34 | $125 with two sensors, $79 with one | $30 |
 
 > [!IMPORTANT]
-> **Status on 29 Nov 2026: printing has started, nothing assembled yet.** The enclosures slice cleanly, both firmwares compile, and the receive side passes its 20 tests and is installed on Hermes, waiting for a first packet. The first plate printed cleanly; the first try at plate 3 lifted a corner of the lid, and the plate was changed for it (see [Slice the plates](#slice-the-plates)). No firmware has run on a board. See [What is not proven yet](#what-is-not-proven-yet).
+> **Status on 5 Dec 2026: designed and sliced, not yet proven on hardware.** The four nodes and the gateway box are drawn, checked in CAD and sliced into ten print plates with no supports. All four node firmware builds and the gateway firmware compile. The receive side passes its 30 tests and is installed on Hermes, waiting for a first packet. Printing of the weather node started on 29 Nov 2026: the first plate printed cleanly; the first try at plate 3 lifted a corner of the lid, and the plate was changed for it (see [Slice the plates](#slice-the-plates)). The other three nodes were added on 5 Dec 2026. No firmware has run on a board. See [What is not proven yet](#what-is-not-proven-yet).
 
-## At a glance
+## Shared by every node
 
 | | |
 |---|---|
-| **Temperature and humidity** | Sensirion SHT41 inside a louvred radiation shield |
-| **Sunlight** | VEML7700 under a printed 0.8 mm white ASA window, at funnel-rim height so nothing shades it |
-| **Rain and sprinklers** | 100.0 cm² funnel into a printed tipping bucket, about 0.3 mm per tip, counted by a Hall switch through the wall |
-| **Reporting** | Every 5 minutes, every minute while the bucket is tipping |
+| **Board** | Heltec Mesh Node T114 (nRF52840 + SX1262), bare, no display |
 | **Radio** | LoRa at 918.0 MHz, every node straight to one gateway (a star, not a mesh) |
-| **Power** | 2 x Energizer Ultimate Lithium AA, about 0.8 mAh a day by estimate |
-| **Cost** | $44.37 per node with filament; about $1,570 for 30 nodes, the gateway and supplies |
-| **Printing** | 12.2 hours and 296 g of white ASA per node, two plates, no supports |
-| **Without the rain gauge** | A smaller [temperature and humidity node](#temperature-and-humidity-node): one plate, about 6.5 hours and 150 g, about $34, for a post or to hang from above |
-| **In the soil** | A [soil node](#soil-node) reads two Irrometer Watermark sensors and a soil temperature probe through the same gateway and server: one plate, 4.2 hours and 111 g, about $125 with two sensors |
-| **Wind** | A [wind node](#wind-speed-node) counts the turns of a printed cup rotor with a reed switch and reports mean speed and a three-second gust: two plates, 4.8 hours and 117 g, about $30 |
+| **Power** | 2 x Energizer Ultimate Lithium AA through a diode; about 0.8 mAh a day by estimate for the weather node |
+| **Reporting** | One 22-byte packet every 5 minutes; the weather node reports every minute while its bucket is tipping |
+| **Enclosure** | White ASA, printed without supports, closed from below by a lid on four screws, clamped to a stake or a T-post with two hose clamps |
+| **Receive side** | One gateway on a pole, one ingest service, calibration applied on the server |
 
 ## How it works
 
 ```mermaid
 flowchart TD
-    N["Field node x 30<br/>Heltec T114, 2 x AA"]
+    N["Field nodes<br/>Heltec T114, 2 x AA"]
     G["Gateway<br/>Heltec LoRa 32 V3"]
     H["Ingest on Hermes<br/>SQLite"]
     D["Grafana<br/>on Sentinel"]
@@ -44,7 +58,18 @@ A node wakes, reads its sensors, sends one 22-byte packet at 918.0 MHz and goes 
 
 Nodes send raw sensor values and a running count of bucket tips. Calibration lives on the server, so correcting a node re-scales its whole history, and a lost packet never loses rain.
 
-## The enclosure
+## The enclosures
+
+### Weather node
+
+| | |
+|---|---|
+| **Temperature and humidity** | Sensirion SHT41 inside a louvred radiation shield |
+| **Sunlight** | VEML7700 under a printed 0.8 mm white ASA window, at funnel-rim height so nothing shades it |
+| **Rain and sprinklers** | 100.0 cm² funnel into a printed tipping bucket, about 0.3 mm per tip, counted by a Hall switch through the wall |
+| **Cost** | $44.37 per node with filament; about $1,570 for 30 nodes, the gateway and supplies |
+| **Printing** | 12.2 hours and 296 g of white ASA per node, two plates, no supports |
+
 
 <table>
   <tr>
@@ -68,6 +93,8 @@ Nodes send raw sensor values and a running count of bucket tips. Calibration liv
 | **Lid** | Closes the pod from below, where water cannot pool on the joint. Carries the board, the AA holder and the light sensor's mast. |
 | **Shield** | Roof cone and five louvres around the temperature and humidity sensor. |
 | **Carrier** | Snaps into the bottom of the shield and holds the sensor board. Swap a sensor without opening the pod. |
+
+### Gateway box
 
 The gateway box is three more parts (`gw_body`, `gw_lid`, and a two-half cable gland) that reuse the node's lid joint and post saddle. It is powered over its Ethernet cable: a small PoE splitter stands in the box beside the board, so the gateway can sit on a pole or roof mast with no outlet nearby. It still sends readings over WiFi.
 
@@ -98,7 +125,7 @@ Where rain and sunlight are not needed, a second enclosure carries the same boar
 | **`th_shield`** | The node's shield, unchanged apart from four equal legs that reach this lid's screws. |
 | **`carrier`** | The same printed part as the node's. |
 
-Use one body or the other; everything else is common to both. Because the shield and the carrier are the full node's, the two kinds of node can be compared with each other. The pod is 8 mm wider than the shield, so it shades it from high sun, and a stake in the saddle clears the shield by about 16 mm.
+Use one body or the other; everything else is common to both. Because the shield and the carrier are the weather node's, the two kinds of node can be compared with each other. The pod is 8 mm wider than the shield, so it shades it from high sun, and a stake in the saddle clears the shield by about 16 mm.
 
 ### Soil node
 
@@ -220,7 +247,7 @@ python3 make_plates.py
 | 9 | Wind node: body + lid | body with the tower, lid with the reed switch mast | 3.6 h | 96 g |
 | 10 | Wind node: rotor | rotor (6 mm outer brim), cap, two spacers | 1.2 h | 22 g |
 
-One full node is plates 2 and 3. A temperature and humidity node is plate 6 or plate 7 on its own, a soil node is plate 8, and a wind node is plates 9 and 10. Settings are Bambu Studio's own presets for the P2S with a 0.4 mm nozzle, 0.20 mm layers and Generic ASA, changed to Arachne walls, 4 wall loops, no supports, nozzle clumping detection on and the bed at 100 °C (the figure in Bambu's own ASA preset for this printer; Generic ASA says 90). Every part has a fixed place in `make_plates.py`, clear of the P2S's clumping-detection strip.
+One weather node is plates 2 and 3. A temperature and humidity node is plate 6 or plate 7 on its own, a soil node is plate 8, and a wind node is plates 9 and 10. Settings are Bambu Studio's own presets for the P2S with a 0.4 mm nozzle, 0.20 mm layers and Generic ASA, changed to Arachne walls, 4 wall loops, no supports, nozzle clumping detection on and the bed at 100 °C (the figure in Bambu's own ASA preset for this printer; Generic ASA says 90). Every part has a fixed place in `make_plates.py`, clear of the P2S's clumping-detection strip.
 
 Wide flat parts warp in ASA. The first print of the node lid lifted at a corner: it sat in the front left corner of the bed with no brim, and the slicer had put a thin sparse core inside its 2.4 mm plate, capped by a layer printed with the fan at 80%. The lids now sit at least 20 mm from the bed edge, carry a 6 mm outer brim and print as a solid plate (7 bottom layers on those two parts). Start plate 3 with the door shut and the chamber warm. The times and weights are the slicer's own and are recorded in `print/plates.json`; `print/plate_layout.py` draws each plate's first layer against the strip.
 
@@ -341,7 +368,7 @@ No secret is in this repository. The two `secrets.h` files are ignored by git, a
 
 ## Parts and cost
 
-One node costs $44.37 at the prices read on 27 Nov 2026: $17.90 for the board, about $11 for the two sensors and their cable, about $4 for cells, holder and diode, about $4 for the Hall switch, magnets, lid seal, clamps and stainless hardware, and $7 of filament. Thirty nodes, the gateway with its PoE splitter and supplies bought in whole packs come to about $1,570 before shipping and tax. A three-node prototype order is about $380, and everything in it is part of the full order.
+A weather node costs $44.37 at the prices read on 27 Nov 2026: $17.90 for the board, about $11 for the two sensors and their cable, about $4 for cells, holder and diode, about $4 for the Hall switch, magnets, lid seal, clamps and stainless hardware, and $7 of filament. Thirty nodes, the gateway with its PoE splitter and supplies bought in whole packs come to about $1,570 before shipping and tax. A three-node prototype order is about $380, and everything in it is part of the full order.
 
 A temperature and humidity node costs about $34 on a post and about $32 hanging: it drops the light sensor, the Hall switch, the magnets, the pivot pin and two screws, and uses about half the filament.
 
@@ -356,12 +383,12 @@ The exact items, sellers and links are in the build guide.
 | Item | Where it stands |
 |---|---|
 | The prints | Printing started on 29 Nov 2026. Plate 3 warped on its first try and was laid out again; the new layout has not been printed yet. The fit test covers the tight fits. |
-| Firmware on hardware | Both compile. Neither has run on a board, so sleep current, sensors and radio range are unmeasured. |
+| Firmware on hardware | The four node builds and the gateway firmware compile. None has run on a board, so sleep current, sensors and radio range are unmeasured. |
 | Running the T114 from two AAs | The cells give about 2.7 to 3.3 V through the diode, below the 3.0 to 4.2 V the battery socket is rated for. Expected to work, not measured. |
 | Tip volume | 2.95 mL per tip comes from a static balance model. Expect within about 25%, then calibrate each node. |
 | Board deck in the lid | Drawn from Heltec's dimension drawing and photos. The fit test proves it once a board is in hand. |
 | Radiation shield accuracy | Unmeasured. Passive shields typically read 1 to 2 °C high in calm full sun. |
-| Temperature and humidity node | Drawn, checked in CAD and sliced on 5 Dec 2026, never printed. Its lid joint, board deck, shield and carrier are the full node's, so the node fit test covers them. The AA holder's fit between its brackets is new and untested. The server stores its rain as unknown rather than zero and publishes no rain or light figure for it; that was checked with simulated nodes, not a real one. |
+| Temperature and humidity node | Drawn, checked in CAD and sliced on 5 Dec 2026, never printed. Its lid joint, board deck, shield and carrier are the weather node's, so the node fit test covers them. The AA holder's fit between its brackets is new and untested. The server stores its rain as unknown rather than zero and publishes no rain or light figure for it; that was checked with simulated nodes, not a real one. |
 | Soil node | Drawn, checked in CAD and sliced on 5 Dec 2026, never printed, and no sensor has been in hand. Its firmware compiles and has never run on a board. The server side passes its tests and was checked with simulated soil nodes. Unproven: the reading circuit on hardware, the rack's fit to real connectors, and the diameter of the Watermark's lead, which Irrometer does not publish (the glands take 3 to 6.5 mm). |
 | Wind node | Drawn, checked in CAD and sliced on 5 Dec 2026, never printed, and no bearing or reed switch has been in hand. Unproven: the bearing seats, the thin mast printing straight, whether the reed closes exactly once a turn (calculated, with margins of 2.5 and 3.7), the starting speed, and the 0.94 m per turn. Its firmware compiles and has never run on a board. The server side was checked with simulated nodes only. |
 
