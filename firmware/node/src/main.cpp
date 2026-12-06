@@ -12,6 +12,10 @@
 //   battery plug <- 2 x AA through a 1N5817 diode
 //
 // Build:  ../.venv/bin/pio run            Flash:  ../.venv/bin/pio run -t upload
+//
+// Temperature and humidity node (no rain gauge, no light sensor): build the node_th
+// environment instead, ../.venv/bin/pio run -e node_th -t upload. It defines FN_TH_ONLY,
+// which leaves the Hall pin and the light sensor alone and sets FN_F_NO_RAIN in every packet.
 // NOT YET RUN ON A BOARD (2026-11-27): it compiles and the packet layout is tested against
 // the server, but sleep current and radio range have not been measured on hardware.
 #include <Arduino.h>
@@ -36,7 +40,11 @@
 #define JITTER_MS 8000    // random extra delay so nodes do not stay in step and collide
 #define BOOT_PACKETS 3    // quick packets after power-up, 10 s apart, so a new node shows up fast
 #define TX_DBM 14         // raise toward 20 if the range test needs it
+#if defined(FN_TH_ONLY)
+#define POLL_MS 5000      // nothing to watch between reports: wake only to feed the watchdog
+#else
 #define POLL_MS 250       // how often the bucket's Hall switch is looked at
+#endif
 #define WATCHDOG_S 60     // restart the node if the program ever stops for this long
 #define SHT_ADDR 0x44
 #define ALS_ADDR 0x10
@@ -126,6 +134,9 @@ static void flash_sleep(void) {
 // the next tip, several seconds later at the very least. Counting level changes at four looks
 // a second cannot miss one and cannot count one twice.
 static void hall_poll(void) {
+#if defined(FN_TH_ONLY)
+  return; // no bucket fitted
+#endif
   uint8_t level = digitalRead(PIN_HALL);
   if (level != g_hall_level) {
     g_hall_level = level;
@@ -247,7 +258,11 @@ static void read_sensors(fn_reading_t *r) {
       r->flags |= FN_F_SHT_OK;
       g_wet_run = (r->rh_raw > RH_WET_TICKS) ? (uint8_t)(g_wet_run + 1) : 0;
     }
+#if defined(FN_TH_ONLY)
+    (void)read_light; // no light sensor fitted
+#else
     if (read_light(&r->als_raw, &r->als_cfg)) r->flags |= FN_F_ALS_OK;
+#endif
     // After a long run of saturated readings, pulse the sensor's heater (110 mW, 0.1 s) to drive
     // condensation off. It runs after the measurement, so this reading is not affected.
     if (g_wet_run >= WET_RUN && (uint16_t)(g_seq - g_last_heat_seq) >= HEAT_EVERY) {
@@ -309,6 +324,9 @@ static void report(void) {
   g_last_tips = r.tips;
   if (rained) r.flags |= FN_F_RAIN;
   if (g_hall_level) r.flags |= FN_F_HALL_HI;
+#if defined(FN_TH_ONLY)
+  r.flags |= FN_F_NO_RAIN;
+#endif
   if (g_boot_left) r.flags |= FN_F_BOOT;
 
   read_sensors(&r);
@@ -369,8 +387,13 @@ void setup() {
   int16_t st = radio_begin(); // proves the radio answers, then puts it to sleep
   radio_off();
 
+#if defined(FN_TH_ONLY)
+  pin_release(PIN_HALL); // nothing is wired to it: a floating input would count phantom rain
+  g_hall_level = 0;
+#else
   pinMode(PIN_HALL, INPUT);
   g_hall_level = digitalRead(PIN_HALL);
+#endif
 
   // Three short flashes: the program is running. A long one as well: the radio did not answer.
   for (uint8_t i = 0; i < 3; i++) {

@@ -41,6 +41,7 @@
 #define FN_F_RAIN 0x08    // the bucket tipped since the previous packet
 #define FN_F_BOOT 0x10    // one of the first packets after power-up
 #define FN_F_HALL_HI 0x20 // Hall switch output level right now
+#define FN_F_NO_RAIN 0x40 // this node has no rain gauge (temperature and humidity build): its tip count stays 0
 
 // VEML7700 setting indexes used in byte 15
 //   gain index: 0 = x1/8, 1 = x1/4, 2 = x1, 3 = x2
