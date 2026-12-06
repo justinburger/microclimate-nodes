@@ -4,6 +4,8 @@
 Covers the packet codec (including agreement with the C header the firmware uses), the rain
 bookkeeping across lost, duplicated, late and post-restart packets, and the HTTP endpoint.
 """
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -193,6 +195,36 @@ class Rain(unittest.TestCase):
         r = self.db.execute("SELECT temp_c, rh, lux FROM v_readings").fetchone()
         self.assertEqual(tuple(r), (None, None, None))
 
+    def test_node_without_a_rain_gauge_has_no_rain(self):
+        th = mc.F_SHT_OK | mc.F_NO_RAIN                                    # the temperature and humidity build
+        self.feed(seq=0, flags=th, node=0x2222)
+        self.feed(seq=1, flags=th, node=0x2222, ts=1300)
+        self.feed(seq=0)                                                    # a full node beside it
+        self.feed(seq=1, tips=4, ts=1300)
+        rows = self.db.execute("SELECT rain_tips, rain_mm, lux, temp_c FROM v_readings WHERE node=? ORDER BY useq", (0x2222,)).fetchall()
+        self.assertEqual([(r["rain_tips"], r["rain_mm"], r["lux"]) for r in rows], [(None, None, None)] * 2)
+        self.assertIsNotNone(rows[0]["temp_c"])
+        self.assertEqual(self.total(0x2222), 0)
+        by_id = {d["id"]: d for d in mc.latest_rows(self.db, now=1500)}
+        self.assertEqual((by_id["2222"]["rain_gauge"], by_id["2222"]["rain_today_mm"], by_id["2222"]["rain_total_mm"]), (False, None, None))
+        self.assertTrue(by_id["1234"]["rain_gauge"])
+        self.assertAlmostEqual(by_id["1234"]["rain_total_mm"], 4 * 2.95 * 10 / 100)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            mc.cmd_status(self.db)
+        line = {ln.split()[0]: ln.split() for ln in buf.getvalue().splitlines()[2:]}
+        self.assertEqual(line["2222"][-3], "-")                             # rain column: no gauge, so no figure
+        self.assertEqual(line["2222"][-4], "-")                             # light column: no sensor
+        self.assertEqual(line["1234"][-3], "0.00")                          # the 4 tips were at ts 1300, long before today
+
+    def test_stray_tips_from_a_node_without_a_gauge_are_ignored(self):
+        th = mc.F_SHT_OK | mc.F_NO_RAIN
+        self.feed(seq=0, flags=th, tips=0)
+        self.feed(seq=1, flags=th, tips=7)                                  # must never happen; if it does it is not rain
+        self.assertEqual(self.total(), 0)
+        self.feed(seq=2, flags=3, tips=9)                                   # reflashed as a full node: counts from here
+        self.assertEqual(self.total(), 2)
+
     def test_latest_rows_hides_test_nodes(self):
         self.feed(seq=0)
         self.feed(seq=0, node=mc.TEST_LO + 1)
@@ -258,6 +290,13 @@ class Http(unittest.TestCase):
         rows = mc.latest_rows(self.ing.db, include_test=True)
         self.assertEqual(len(rows), 2)
         self.assertTrue(all(r["rain_total_mm"] > 0 for r in rows))
+
+    def test_simulate_temperature_and_humidity_nodes(self):
+        mc.simulate(self.url + "/ingest", "tok-0123456789abcdefghij", KEY, nodes=2, count=3, th=True)
+        rows = mc.latest_rows(self.ing.db, include_test=True)
+        self.assertEqual(len(rows), 2)
+        self.assertTrue(all(r["rain_gauge"] is False and r["rain_total_mm"] is None and r["lux"] is None for r in rows))
+        self.assertTrue(all(r["temp_c"] is not None for r in rows))
 
 
 if __name__ == "__main__":

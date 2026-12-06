@@ -8,14 +8,16 @@
   cal ID             set calibration: --ml-per-tip, --lux-factor, --temp-offset, --rh-offset
   init               create the secrets file if it is missing
   firmware-secrets   print the C header the firmware needs (run from the Mac, saved to a file)
-  simulate           post fake packets from test nodes (ids 0xFF00-0xFFFF) to a running server
+  simulate           post fake packets from test nodes (ids 0xFF00-0xFFFF) to a running server;
+                     --th makes them temperature and humidity nodes (no rain gauge, no light)
   purge-test         delete everything that came from test nodes
   selftest           codec checks
 
 Storage: ~/.hermes/data/microclimate.db. Secrets: ~/.hermes/secrets/microclimate.json.
 Nodes send raw values. Calibration is applied on read (view v_readings), so changing a node's
 calibration re-scales its whole history. Rain uses the node's running tip count, so a lost
-packet never loses rain.
+packet never loses rain. A node built without a rain gauge says so in every packet: its rain is
+stored as unknown (NULL), never as zero.
 
 The packet layout is defined in firmware/common/fieldnode_packet.h. Change both together.
 """
@@ -44,7 +46,7 @@ VERSION = 0xA1
 PACKET_LEN = 22
 BODY_LEN = 18
 TEST_LO = 0xFF00                      # node ids from here up are test nodes
-F_SHT_OK, F_ALS_OK, F_HEATER, F_RAIN, F_BOOT, F_HALL_HI = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20
+F_SHT_OK, F_ALS_OK, F_HEATER, F_RAIN, F_BOOT, F_HALL_HI, F_NO_RAIN = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40
 ALS_GAIN = (0.125, 0.25, 1.0, 2.0)
 ALS_IT_MS = (25, 50, 100, 200, 400, 800)
 MASK64 = (1 << 64) - 1
@@ -228,6 +230,8 @@ def ingest_packet(db, pkt: bytes, key: bytes, ts: int, gw: str = "", rssi=None, 
         sess_no, useq, advance = n["sess_no"] - 1, q, False
     else:                                          # the node restarted: its tip count began again at zero
         sess_no, useq, delta = n["sess_no"] + 1, q, t
+    if r["flags"] & F_NO_RAIN:                    # no rain gauge on this node: its rain is unknown, not zero
+        delta = None
     ok_sht, ok_als = r["flags"] & F_SHT_OK, r["flags"] & F_ALS_OK
     cur = db.execute(
         "INSERT OR IGNORE INTO readings (ts,node,sess_no,useq,flags,batt_mv,t_raw,rh_raw,als_raw,als_cfg,tips,"
@@ -367,7 +371,10 @@ def fmt_age(sec):
 
 
 def latest_rows(db, include_test=False, now=None):
-    """One dict per node with its newest reading and rain since local midnight."""
+    """One dict per node with its newest reading and rain since local midnight.
+
+    rain_gauge is False for a node whose newest packet says it has no rain gauge; its two rain figures are then None.
+    """
     now = int(now or time.time())
     lt = time.localtime(now)
     midnight = int(time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1)))
@@ -379,8 +386,11 @@ def latest_rows(db, include_test=False, now=None):
         rain = db.execute("SELECT COALESCE(SUM(rain_mm),0) FROM v_readings WHERE node=? AND ts>=?", (n["node"], midnight)).fetchone()[0]
         d = {"node": n["node"], "id": f"{n['node']:04X}", "name": n["name"] or f"node-{n['node']:04X}", "zone": n["zone"] or "",
              "lat": n["lat"], "lon": n["lon"], "age_s": None if n["last_seen"] is None else now - n["last_seen"],
+             "rain_gauge": True,
              "rain_today_mm": rain, "rain_total_mm": n["rain_tips_total"] * n["ml_per_tip"] * 10.0 / n["funnel_cm2"]}
         if r:
+            if (r["flags"] or 0) & F_NO_RAIN:
+                d.update(rain_gauge=False, rain_today_mm=None, rain_total_mm=None)
             d.update(temp_c=r["temp_c"], rh=r["rh"], lux=r["lux"], batt_v=r["batt_v"], rssi=r["rssi"], snr=r["snr"], gw=r["gw"])
         out.append(d)
     return out
@@ -396,9 +406,10 @@ def cmd_status(db, include_test=False):
         return
     print(f"{'id':4}  {'name':18} {'zone':12} {'seen':>5} {'F':>6} {'RH%':>4} {'lux':>7} {'rain in':>7} {'batt':>5} {'rssi':>5}")
     num = lambda v, f: "-" if v is None else format(v, f)
+    inches = lambda mm: None if mm is None else mm / 25.4
     for d in rows:
         print(f"{d['id']:4}  {d['name'][:18]:18} {d['zone'][:12]:12} {fmt_age(d['age_s']):>5} {num(c_to_f(d.get('temp_c')), '.1f'):>6} "
-              f"{num(d.get('rh'), '.0f'):>4} {num(d.get('lux'), '.0f'):>7} {d['rain_today_mm'] / 25.4:>7.2f} "
+              f"{num(d.get('rh'), '.0f'):>4} {num(d.get('lux'), '.0f'):>7} {num(inches(d['rain_today_mm']), '.2f'):>7} "
               f"{num(d.get('batt_v'), '.2f'):>5} {num(d.get('rssi'), '.0f'):>5}")
 
 
@@ -420,17 +431,22 @@ def cmd_set(db, node, fields):
 
 
 # ---------------------------------------------------------------- simulate ----
-def simulate(url, token, key, nodes=3, count=5, rain=False, gw="sim", start_seq=0):
-    """Post believable packets from test nodes. Returns the server's answers."""
+def simulate(url, token, key, nodes=3, count=5, rain=False, gw="sim", start_seq=0, th=False):
+    """Post believable packets from test nodes. Returns the server's answers.
+
+    th=True makes them temperature and humidity nodes: no rain gauge, no light sensor.
+    """
     answers = []
     for i in range(count):
         rx = []
         for k in range(nodes):
             temp_c, rh = 8.0 + 3 * k + 0.2 * i, 70.0 + 5 * k
             r = {"node": TEST_LO + 1 + k, "seq": start_seq + i, "session": 0x40 + k,
-                 "flags": F_SHT_OK | F_ALS_OK | (F_RAIN if rain and i else 0) | (F_BOOT if start_seq + i < 3 else 0),
+                 "flags": (F_SHT_OK | F_NO_RAIN if th else F_SHT_OK | F_ALS_OK | (F_RAIN if rain and i else 0))
+                 | (F_BOOT if start_seq + i < 3 else 0),
                  "batt_mv": 3100 - 10 * k, "t_raw": int((temp_c + 45) / 175 * 65535), "rh_raw": int((rh + 6) / 125 * 65535),
-                 "als_raw": 2000 + 500 * k + 10 * i, "als_cfg": 0 | (2 << 2), "tips": (start_seq + i) * (2 if rain else 0)}
+                 "als_raw": 0 if th else 2000 + 500 * k + 10 * i, "als_cfg": 0 if th else 0 | (2 << 2),
+                 "tips": 0 if th else (start_seq + i) * (2 if rain else 0)}
             rx.append({"p": pack(r, key).hex(), "rssi": -80.0 - 5 * k, "snr": 9.5 - k, "age": (count - 1 - i) * 1000})
         req = urllib.request.Request(url, data=json.dumps({"gw": gw, "up": 100 + i, "wifi": -55, "rxn": (i + 1) * nodes, "rx": rx}).encode(),
                                      headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
@@ -475,6 +491,7 @@ def main(argv=None):
     sm = sub.add_parser("simulate"); sm.add_argument("--url", default=f"http://127.0.0.1:{PORT}/ingest")
     sm.add_argument("--nodes", type=int, default=3); sm.add_argument("--count", type=int, default=5)
     sm.add_argument("--rain", action="store_true"); sm.add_argument("--start-seq", type=int, default=0)
+    sm.add_argument("--th", action="store_true", help="temperature and humidity nodes: no rain gauge, no light")
     sub.add_parser("purge-test")
     sub.add_parser("selftest")
     a = ap.parse_args(argv)
@@ -494,7 +511,7 @@ def main(argv=None):
         return
     if a.cmd == "simulate":
         key, token = load_secrets()
-        for ans in simulate(a.url, token, key, a.nodes, a.count, a.rain, start_seq=a.start_seq):
+        for ans in simulate(a.url, token, key, a.nodes, a.count, a.rain, start_seq=a.start_seq, th=a.th):
             print(ans)
         return
     db = open_db()
