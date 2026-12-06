@@ -62,6 +62,31 @@ class Codec(unittest.TestCase):
         self.assertAlmostEqual(mc.dew_point_c(20.0, 50.0), 9.26, delta=0.1)
 
     @unittest.skipUnless(shutil.which("cc"), "no C compiler")
+    def test_soil_conversions(self):
+        share = lambda ohms: 65535.0 * ohms / (ohms + 10000.0)
+        self.assertAlmostEqual(mc.soil_ohms(share(4700.0)), 4700.0, places=3)
+        self.assertIsNone(mc.soil_ohms(65535))
+        # thermistor: 10 kohm is 25 C; 32.65 kohm is 0 C with B = 3950
+        self.assertAlmostEqual(mc.ntc_temp_c(share(10000.0)), 25.0, places=2)
+        self.assertAlmostEqual(mc.ntc_temp_c(share(10000.0 * 2.718281828 ** (3950 * (1 / 273.15 - 1 / 298.15)))), 0.0, places=2)
+        self.assertIsNone(mc.ntc_temp_c(65535))                 # not connected
+        self.assertIsNone(mc.ntc_temp_c(0))                     # shorted
+        # Watermark: the figures Irrometer's own conversion gives (WM_Read_Uno.ino, cFactor 1.1, before it rounds to whole numbers)
+        self.assertEqual(mc.watermark_kpa(400.0), 0.0)          # new or saturated sensor
+        self.assertEqual(mc.watermark_kpa(550.0), 0.0)
+        self.assertAlmostEqual(mc.watermark_kpa(800.0), 0.8 * 23.156 - 12.736, places=6)
+        self.assertAlmostEqual(mc.watermark_kpa(3000.0), 1.1 * (3.213 * 3 + 4.093) / (1 - 0.009733 * 3 - 0.01205 * 24), places=6)
+        self.assertAlmostEqual(mc.watermark_kpa(3000.0), 22.16, places=2)
+        self.assertAlmostEqual(mc.watermark_kpa(10000.0), 1.1 * (2.246 + 52.39 + 6.756), places=6)
+        self.assertAlmostEqual(mc.watermark_kpa(3000.0, 10.0), 17.76, places=2)    # the same resistance in cold soil is wetter
+        self.assertLess(mc.watermark_kpa(7999.0), mc.watermark_kpa(8001.0))        # the pieces join in order
+        self.assertIsNone(mc.watermark_kpa(None))
+        # what the node's pins add is taken off, and open or shorted leads give no figure
+        self.assertAlmostEqual(mc.watermark_ohms(share((3000.0 + 40.0) / (1 + 40.0 / 10000.0))), 3000.0, places=2)
+        self.assertIsNone(mc.watermark_ohms(share(36000.0)))
+        self.assertIsNone(mc.watermark_ohms(share(100.0)))
+        self.assertIsNone(mc.watermark_ohms(65535))
+
     def test_c_header_builds_the_same_bytes(self):
         src = r'''
 #include <stdio.h>
@@ -213,9 +238,11 @@ class Rain(unittest.TestCase):
         with contextlib.redirect_stdout(buf):
             mc.cmd_status(self.db)
         line = {ln.split()[0]: ln.split() for ln in buf.getvalue().splitlines()[2:]}
-        self.assertEqual(line["2222"][-3], "-")                             # rain column: no gauge, so no figure
-        self.assertEqual(line["2222"][-4], "-")                             # light column: no sensor
-        self.assertEqual(line["1234"][-3], "0.00")                          # the 4 tips were at ts 1300, long before today
+        # counting back from the end of a line: gust, mph, cb 2, cb 1, soil F, rssi, batt, rain, lux
+        self.assertEqual(line["2222"][-8], "-")                             # rain column: no gauge, so no figure
+        self.assertEqual(line["2222"][-9], "-")                             # light column: no sensor
+        self.assertEqual(line["1234"][-8], "0.00")                          # the 4 tips were at ts 1300, long before today
+        self.assertEqual(line["1234"][-5:], ["-"] * 5)                      # and an air node has no soil or wind figures
 
     def test_stray_tips_from_a_node_without_a_gauge_are_ignored(self):
         th = mc.F_SHT_OK | mc.F_NO_RAIN
@@ -224,6 +251,122 @@ class Rain(unittest.TestCase):
         self.assertEqual(self.total(), 0)
         self.feed(seq=2, flags=3, tips=9)                                   # reflashed as a full node: counts from here
         self.assertEqual(self.total(), 2)
+
+    def test_soil_node(self):
+        share = lambda ohms: int(round(65535.0 * ohms / (ohms + 10000.0)))
+        soil = mc.F_SOIL | mc.F_NO_RAIN
+        t12 = share(10000.0 * 2.718281828 ** (3950 * (1 / 285.15 - 1 / 298.15)))      # the thermistor at 12 C
+        self.feed(seq=0, flags=soil, node=0x5011, t_raw=t12, rh_raw=share(3000), als_raw=0xFFFF, als_cfg=1)
+        self.feed(seq=1, flags=soil, node=0x5011, t_raw=t12, rh_raw=share(3200), als_raw=share(9000), als_cfg=1, ts=1300)
+        self.feed(seq=0)                                                    # an air node beside it
+        rows = self.db.execute("SELECT * FROM v_readings WHERE node=? ORDER BY useq", (0x5011,)).fetchall()
+        self.assertEqual([(r["temp_c"], r["rh"], r["lux"], r["rain_mm"]) for r in rows], [(None, None, None, None)] * 2)
+        self.assertAlmostEqual(rows[0]["soil_temp_c"], 12.0, places=1)
+        self.assertAlmostEqual(rows[0]["soil1_kpa"], mc.watermark_kpa(mc.watermark_ohms(share(3000)), rows[0]["soil_temp_c"]), places=6)
+        self.assertTrue(17.0 < rows[0]["soil1_kpa"] < 19.5)                 # about 3 kohm in 12 C soil
+        self.assertIsNone(rows[0]["soil2_kpa"])                             # second sensor not connected
+        self.assertAlmostEqual(rows[1]["soil2_kpa"], 46.8, delta=0.6)       # 9 kohm in 12 C soil: 1.1 x (2.246 + 36.97 + 3.36)
+        air = self.db.execute("SELECT soil_temp_c, soil1_kpa, soil2_kpa, temp_c FROM v_readings WHERE node=?", (0x1234,)).fetchone()
+        self.assertEqual(tuple(air)[:3], (None, None, None))
+        self.assertIsNotNone(air["temp_c"])
+        mc.cmd_set(self.db, 0x5011, {"temp_offset_c": -0.5})                # the node's temperature offset applies to soil temperature
+        self.assertAlmostEqual(self.db.execute("SELECT soil_temp_c FROM v_readings WHERE node=? AND useq=0", (0x5011,)).fetchone()[0],
+                               rows[0]["soil_temp_c"] - 0.5, places=6)
+        by_id = {d["id"]: d for d in mc.latest_rows(self.db, now=1500)}
+        self.assertEqual((by_id["5011"]["kind"], by_id["5011"]["rain_gauge"], by_id["5011"]["rain_today_mm"]), ("soil", False, None))
+        self.assertAlmostEqual(by_id["5011"]["soil2_kpa"], rows[1]["soil2_kpa"])
+        self.assertEqual(by_id["1234"]["kind"], "air")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            mc.cmd_status(self.db)
+        line = {ln.split()[0]: ln.split() for ln in buf.getvalue().splitlines()[2:]}
+        self.assertEqual(line["5011"][-5], f"{rows[0]['soil_temp_c'] * 9 / 5 + 32 - 0.9:.1f}")
+        self.assertEqual(line["5011"][-4:-2], [f"{rows[1]['soil1_kpa']:.0f}", f"{rows[1]['soil2_kpa']:.0f}"])
+        self.assertEqual(line["5011"][-9:-7], ["-", "-"])                   # no light, no rain
+        self.assertEqual(line["5011"][-2:], ["-", "-"])                     # no wind
+
+    def test_wind_node(self):
+        w = mc.F_WIND | mc.F_NO_RAIN
+
+        def feed(seq, turns, gust, ts, **kw):
+            return self.feed(seq=seq, flags=w | kw.pop("more", 0), node=0x7001, tips=turns, als_raw=gust, als_cfg=mc.WIND_FORMAT,
+                             t_raw=0, rh_raw=0, ts=ts, **kw)
+
+        feed(0, 500, 4, 1000)                                               # first packet: a baseline, no wind figure yet
+        feed(1, 1400, 21, 1300)                                             # 900 turns in 300 s, and 21 turns in the best 3 s
+        feed(3, 2000, 9, 1900)                                              # packet 2 was lost: 600 turns over 600 s
+        rows = self.db.execute("SELECT * FROM v_readings WHERE node=? ORDER BY useq", (0x7001,)).fetchall()
+        raw = self.db.execute("SELECT wind_turns, wind_span_s, gust_turns, rain_tips FROM readings WHERE node=? ORDER BY useq", (0x7001,)).fetchall()
+        self.assertEqual([tuple(r) for r in raw], [(None, None, 4, None), (900, 300, 21, None), (600, 600, 9, None)])
+        self.assertIsNone(rows[0]["wind_ms"])
+        self.assertAlmostEqual(rows[1]["wind_ms"], 900 * 0.94 / 300)        # 2.82 m/s
+        self.assertAlmostEqual(rows[1]["gust_ms"], 21 * 0.94 / 3)           # 6.58 m/s
+        self.assertAlmostEqual(rows[2]["wind_ms"], 600 * 0.94 / 600)
+        self.assertEqual([(r["temp_c"], r["rh"], r["lux"], r["rain_mm"], r["soil1_kpa"]) for r in rows], [(None,) * 5] * 3)
+        self.assertEqual(self.total(0x7001), 0)                             # turns are never rain
+        mc.cmd_set(self.db, 0x7001, {"wind_m_per_turn": 1.0})               # calibration re-scales the whole history
+        self.assertAlmostEqual(self.db.execute("SELECT wind_ms FROM v_readings WHERE node=? AND useq=1", (0x7001,)).fetchone()[0], 3.0)
+        feed(0, 12, 6, 2000, session=8, more=mc.F_BOOT)                     # the node restarted: its count began again
+        feed(1, 62, 8, 2010, session=8, more=mc.F_BOOT)                     # 50 turns in the next 10 s
+        raw = self.db.execute("SELECT wind_turns, wind_span_s FROM readings WHERE node=? ORDER BY id DESC LIMIT 2", (0x7001,)).fetchall()
+        self.assertEqual([tuple(r) for r in raw], [(50, 10), (None, None)])
+        feed(2, 100, 0, 2010 + 4000, session=8)                             # heard again after more than half an hour: no figure
+        self.assertEqual(tuple(self.db.execute("SELECT wind_turns, gust_turns FROM readings ORDER BY id DESC LIMIT 1").fetchone()), (None, 0))
+        self.feed(seq=0)                                                    # an air node beside it
+        self.feed(seq=0, flags=mc.F_SOIL | mc.F_NO_RAIN, node=0x5011, als_cfg=mc.SOIL_FORMAT)   # and a soil node: the same flag bit
+        by_id = {d["id"]: d for d in mc.latest_rows(self.db, now=7000)}
+        self.assertEqual([by_id[k]["kind"] for k in ("7001", "1234", "5011")], ["wind", "air", "soil"])
+        self.assertEqual((by_id["7001"]["rain_gauge"], by_id["7001"]["wind_ms"], by_id["7001"]["gust_ms"]), (False, None, 0.0))
+        feed(3, 400, 30, 6310, session=8)                                   # 300 turns in 300 s at 1.0 m a turn: 1 m/s, gust 10 m/s
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            mc.cmd_status(self.db)
+        line = {ln.split()[0]: ln.split() for ln in buf.getvalue().splitlines()[2:]}
+        self.assertEqual(line["7001"][-2:], [f"{1.0 * mc.MPH:.1f}", f"{10.0 * mc.MPH:.1f}"])       # 2.2 and 22.4 mph
+        self.assertEqual(line["7001"][-5:-2], ["-", "-", "-"])              # no soil figures
+        self.assertEqual(line["7001"][-9:-7], ["-", "-"])                   # no light, no rain
+
+    def test_soil_node_with_no_thermistor_assumes_24_degrees(self):
+        share = lambda ohms: int(round(65535.0 * ohms / (ohms + 10000.0)))
+        self.feed(seq=0, flags=mc.F_SOIL | mc.F_NO_RAIN, t_raw=0xFFFF, rh_raw=share(3000), als_raw=0xFFFF, als_cfg=1)
+        r = self.db.execute("SELECT soil_temp_c, soil1_kpa FROM v_readings").fetchone()
+        self.assertIsNone(r["soil_temp_c"])
+        self.assertAlmostEqual(r["soil1_kpa"], mc.watermark_kpa(mc.watermark_ohms(share(3000)), 24.0), places=6)
+
+    def test_an_older_database_is_brought_up_to_date(self):
+        old = os.path.join(self.dir, "old.db")
+        db = mc.sqlite3.connect(old)
+        db.executescript("""
+            CREATE TABLE nodes (node INTEGER PRIMARY KEY, name TEXT, zone TEXT, lat REAL, lon REAL, note TEXT,
+              ml_per_tip REAL NOT NULL DEFAULT 2.95, funnel_cm2 REAL NOT NULL DEFAULT 100.0, lux_factor REAL NOT NULL DEFAULT 10.0,
+              temp_offset_c REAL NOT NULL DEFAULT 0.0, rh_offset REAL NOT NULL DEFAULT 0.0, first_seen INTEGER, last_seen INTEGER,
+              session INTEGER, prev_session INTEGER, sess_no INTEGER NOT NULL DEFAULT 0, last_useq INTEGER, last_tips INTEGER,
+              rain_tips_total INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE readings (id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, node INTEGER NOT NULL, sess_no INTEGER NOT NULL,
+              useq INTEGER NOT NULL, flags INTEGER, batt_mv INTEGER, t_raw INTEGER, rh_raw INTEGER, als_raw INTEGER, als_cfg INTEGER,
+              tips INTEGER, rain_tips INTEGER, temp_c REAL, rh REAL, lux_sensor REAL, rssi REAL, snr REAL, gw TEXT,
+              UNIQUE (node, sess_no, useq));
+            CREATE VIEW v_readings AS SELECT r.id, r.ts, r.node, r.temp_c FROM readings r JOIN nodes n ON n.node = r.node;
+            INSERT INTO nodes (node, first_seen, last_seen, session, sess_no, last_useq, last_tips) VALUES (4660, 900, 900, 7, 1, 0, 0);
+            INSERT INTO readings (ts, node, sess_no, useq, flags, batt_mv, temp_c, rh) VALUES (900, 4660, 1, 0, 3, 3100, 21.5, 60.0);
+        """)
+        db.commit()
+        db.close()
+        db = mc.open_db(old)
+        try:
+            r = db.execute("SELECT temp_c, rh, soil_temp_c, soil1_kpa, soil2_kpa, batt_v FROM v_readings").fetchone()
+            self.assertEqual(tuple(r), (21.5, 60.0, None, None, None, 3.1))        # the old reading is intact, the view is the new one
+            self.assertEqual(mc.ingest_packet(db, pkt(seq=1, flags=mc.F_SOIL, node=0x5011, als_cfg=1), KEY, 1000, "gw1"), "stored")
+            wind = dict(flags=mc.F_WIND | mc.F_NO_RAIN, node=0x7001, als_cfg=mc.WIND_FORMAT, als_raw=6)
+            mc.ingest_packet(db, pkt(seq=0, tips=0, **wind), KEY, 1000, "gw1")
+            mc.ingest_packet(db, pkt(seq=1, tips=300, **wind), KEY, 1300, "gw1")
+            r = db.execute("SELECT wind_ms, gust_ms FROM v_readings WHERE node=? ORDER BY id DESC", (0x7001,)).fetchone()
+            self.assertAlmostEqual(r["wind_ms"], 0.94)                             # the wind columns and the node's default arrived too
+            self.assertAlmostEqual(r["gust_ms"], 6 * 0.94 / 3)
+            db.commit()
+        finally:
+            db.close()
+        mc.open_db(old).close()                                             # and opening it again changes nothing
 
     def test_latest_rows_hides_test_nodes(self):
         self.feed(seq=0)
@@ -290,6 +433,22 @@ class Http(unittest.TestCase):
         rows = mc.latest_rows(self.ing.db, include_test=True)
         self.assertEqual(len(rows), 2)
         self.assertTrue(all(r["rain_total_mm"] > 0 for r in rows))
+
+    def test_simulate_soil_nodes(self):
+        mc.simulate(self.url + "/ingest", "tok-0123456789abcdefghij", KEY, nodes=2, count=3, soil=True)
+        rows = mc.latest_rows(self.ing.db, include_test=True)
+        self.assertEqual([r["kind"] for r in rows], ["soil", "soil"])
+        self.assertTrue(all(10.0 < r["soil_temp_c"] < 14.0 and 15.0 < r["soil1_kpa"] < 25.0 for r in rows))
+        self.assertEqual([r["soil2_kpa"] is None for r in rows], [False, True])
+        self.assertTrue(all(r.get("temp_c") is None and r["rain_total_mm"] is None for r in rows))
+
+    def test_simulate_wind_nodes(self):
+        mc.simulate(self.url + "/ingest", "tok-0123456789abcdefghij", KEY, nodes=2, count=4, wind=True)
+        rows = mc.latest_rows(self.ing.db, include_test=True)
+        self.assertEqual([r["kind"] for r in rows], ["wind", "wind"])
+        self.assertTrue(all(1.0 < r["wind_ms"] < 6.0 for r in rows))        # three turns in about a second
+        self.assertTrue(all(abs(r["gust_ms"] - 12 * 0.94 / 3) < 1e-9 for r in rows))
+        self.assertTrue(all(r.get("temp_c") is None and r["rain_total_mm"] is None for r in rows))
 
     def test_simulate_temperature_and_humidity_nodes(self):
         mc.simulate(self.url + "/ingest", "tok-0123456789abcdefghij", KEY, nodes=2, count=3, th=True)

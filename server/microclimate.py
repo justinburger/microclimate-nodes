@@ -5,11 +5,12 @@
   status             one line per node: last reading, rain today, battery, signal
   nodes              list nodes with names and calibration
   name ID NAME       name a node; --zone, --lat, --lon
-  cal ID             set calibration: --ml-per-tip, --lux-factor, --temp-offset, --rh-offset
+  cal ID             set calibration: --ml-per-tip, --lux-factor, --temp-offset, --rh-offset, --m-per-turn
   init               create the secrets file if it is missing
   firmware-secrets   print the C header the firmware needs (run from the Mac, saved to a file)
   simulate           post fake packets from test nodes (ids 0xFF00-0xFFFF) to a running server;
-                     --th makes them temperature and humidity nodes (no rain gauge, no light)
+                     --th makes them temperature and humidity nodes (no rain gauge, no light),
+                     --soil makes them soil nodes, --wind makes them wind nodes
   purge-test         delete everything that came from test nodes
   selftest           codec checks
 
@@ -18,6 +19,14 @@ Nodes send raw values. Calibration is applied on read (view v_readings), so chan
 calibration re-scales its whole history. Rain uses the node's running tip count, so a lost
 packet never loses rain. A node built without a rain gauge says so in every packet: its rain is
 stored as unknown (NULL), never as zero.
+
+A soil node (two Watermark 200SS sensors and a soil thermistor) uses the same packet. Its three
+readings are stored as soil water tension in kPa (the same number as centibar) and soil
+temperature; its air columns stay empty.
+
+A wind node (a cup rotor and a reed switch) uses the same packet too. It sends a running count of
+the rotor's turns and the most turns in any 3 seconds since its last packet. They are stored as
+turns and become speeds on read: metres of wind per turn is a calibration figure of the node.
 
 The packet layout is defined in firmware/common/fieldnode_packet.h. Change both together.
 """
@@ -46,7 +55,13 @@ VERSION = 0xA1
 PACKET_LEN = 22
 BODY_LEN = 18
 TEST_LO = 0xFF00                      # node ids from here up are test nodes
-F_SHT_OK, F_ALS_OK, F_HEATER, F_RAIN, F_BOOT, F_HALL_HI, F_NO_RAIN = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40
+F_SHT_OK, F_ALS_OK, F_HEATER, F_RAIN, F_BOOT, F_HALL_HI, F_NO_RAIN, F_SOIL = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80
+F_WIND = F_SOIL                       # wind nodes share the last flag bit: byte 15 of the packet tells them from soil nodes
+SOIL_FORMAT, WIND_FORMAT = 1, 2       # byte 15 (als_cfg) of a soil node's and of a wind node's packet
+WIND_GUST_S = 3                       # the node's gust window, seconds
+WIND_M_PER_TURN = 0.94                # first estimate for the printed rotor (cup centres at 50 mm, factor 3); calibrate each node
+WIND_MAX_SPAN_S = 1800                # a gap longer than this between packets: the turn count may have wrapped, so no wind figure
+MPH = 2.236936                        # miles an hour in one metre a second
 ALS_GAIN = (0.125, 0.25, 1.0, 2.0)
 ALS_IT_MS = (25, 50, 100, 200, 400, 800)
 MASK64 = (1 << 64) - 1
@@ -138,6 +153,61 @@ def dew_point_c(t, rh):
     return 243.12 * g / (17.62 - g)
 
 
+# ---- soil node ---------------------------------------------------------------
+SOIL_RREF = 10000.0     # the resistor in series with each soil sensor on the node's board
+SOIL_PIN_OHM = 40.0     # what the two pins that drive a sensor add (nRF52840 strong outputs, data sheet typical)
+NTC_R25, NTC_B = 10000.0, 3950.0
+WM_OPEN, WM_SHORT = 35000.0, 300.0      # Irrometer: at or above 35 kohm nothing is connected, under 300 ohm the leads are shorted
+WM_DEFAULT_C = 24.0     # soil temperature Irrometer assumes when none is measured
+WM_CF = 1.1             # Irrometer's factor "to match IRROMETER devices"
+
+
+def soil_ohms(share):
+    """Resistance of a soil sensor from its share (0..65535) of the voltage across it and the series resistor."""
+    if share is None or share >= 65535:
+        return None
+    return SOIL_RREF * share / (65535.0 - share)
+
+
+def ntc_temp_c(share):
+    """Soil thermistor (10 kohm at 25 C, B 3950) to degrees C. None if it is shorted or not connected."""
+    r = soil_ohms(share)
+    if r is None or r < 100.0 or r > 990000.0:
+        return None
+    return 1.0 / (1.0 / 298.15 + math.log(r / NTC_R25) / NTC_B) - 273.15
+
+
+def watermark_ohms(share):
+    """Watermark resistance, less what the driving pins add. None if nothing is connected or the leads are shorted."""
+    r = soil_ohms(share)
+    if r is None:
+        return None
+    r = r * (1.0 + SOIL_PIN_OHM / SOIL_RREF) - SOIL_PIN_OHM
+    return r if WM_SHORT <= r < WM_OPEN else None
+
+
+def watermark_kpa(ohms, temp_c=None):
+    """Soil water tension in kPa (centibar) from a Watermark 200SS's resistance and the soil temperature.
+
+    This is the conversion in Irrometer's own example (WM_Read_Uno.ino, myCBvalue), which uses the
+    Shock 1998 equation between 1 and 8 kohm. 0 = saturated; about 200 and up = very dry.
+    """
+    if ohms is None:
+        return None
+    t = WM_DEFAULT_C if temp_c is None else temp_c
+    k = ohms / 1000.0
+    td = 1.0 + 0.018 * (t - 24.0)
+    if ohms > 8000.0:
+        v = (-2.246 - 5.239 * k * td - 0.06756 * k * k * td * td) * WM_CF
+    elif ohms > 1000.0:
+        v = (-3.213 * k - 4.093) / (1.0 - 0.009733 * k - 0.01205 * t) * WM_CF
+    elif ohms > 550.0:
+        v = (k * 23.156 - 12.736) * td
+    else:
+        v = 0.0
+    return abs(v)
+
+
 def c_to_f(c):
     return None if c is None else c * 9.0 / 5.0 + 32.0
 
@@ -154,7 +224,8 @@ CREATE TABLE IF NOT EXISTS nodes (
   rh_offset REAL NOT NULL DEFAULT 0.0,
   first_seen INTEGER, last_seen INTEGER,
   session INTEGER, prev_session INTEGER, sess_no INTEGER NOT NULL DEFAULT 0,
-  last_useq INTEGER, last_tips INTEGER, rain_tips_total INTEGER NOT NULL DEFAULT 0
+  last_useq INTEGER, last_tips INTEGER, rain_tips_total INTEGER NOT NULL DEFAULT 0,
+  wind_m_per_turn REAL NOT NULL DEFAULT 0.94
 );
 CREATE TABLE IF NOT EXISTS readings (
   id INTEGER PRIMARY KEY,
@@ -162,6 +233,8 @@ CREATE TABLE IF NOT EXISTS readings (
   flags INTEGER, batt_mv INTEGER, t_raw INTEGER, rh_raw INTEGER, als_raw INTEGER, als_cfg INTEGER, tips INTEGER,
   rain_tips INTEGER, temp_c REAL, rh REAL, lux_sensor REAL,
   rssi REAL, snr REAL, gw TEXT,
+  soil_temp_c REAL, soil1_kpa REAL, soil2_kpa REAL,
+  wind_turns INTEGER, wind_span_s INTEGER, gust_turns INTEGER,
   UNIQUE (node, sess_no, useq)
 );
 CREATE INDEX IF NOT EXISTS readings_node_ts ON readings (node, ts);
@@ -171,15 +244,23 @@ CREATE TABLE IF NOT EXISTS gateways (
   uptime_s INTEGER, wifi_rssi INTEGER, rx_total INTEGER, posts INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS rejects (id INTEGER PRIMARY KEY, ts INTEGER, gw TEXT, reason TEXT, hex TEXT);
-CREATE VIEW IF NOT EXISTS v_readings AS
+"""
+
+SOIL_COLUMNS = ("soil_temp_c", "soil1_kpa", "soil2_kpa")     # added 2026-12-05 for the soil node
+WIND_COLUMNS = ("wind_turns", "wind_span_s", "gust_turns")   # added 2026-12-05 for the wind node (with nodes.wind_m_per_turn)
+VIEW = """
+CREATE VIEW v_readings AS
   SELECT r.id, r.ts, r.node, n.name, n.zone, r.sess_no, r.useq, r.flags,
          r.batt_mv / 1000.0 AS batt_v,
          CASE WHEN r.flags & 1 THEN r.temp_c + n.temp_offset_c END AS temp_c,
          CASE WHEN r.flags & 1 THEN MIN(100.0, MAX(0.0, r.rh + n.rh_offset)) END AS rh,
          CASE WHEN r.flags & 2 THEN r.lux_sensor * n.lux_factor END AS lux,
          r.rain_tips, r.rain_tips * n.ml_per_tip * 10.0 / n.funnel_cm2 AS rain_mm,
-         r.rssi, r.snr, r.gw
-  FROM readings r JOIN nodes n ON n.node = r.node;
+         r.rssi, r.snr, r.gw,
+         r.soil_temp_c + n.temp_offset_c AS soil_temp_c, r.soil1_kpa, r.soil2_kpa,
+         CASE WHEN r.wind_span_s > 0 THEN r.wind_turns * n.wind_m_per_turn / r.wind_span_s END AS wind_ms,
+         r.gust_turns * n.wind_m_per_turn / 3.0 AS gust_ms
+  FROM readings r JOIN nodes n ON n.node = r.node
 """
 
 
@@ -191,7 +272,25 @@ def open_db(path=None):
     db.execute("PRAGMA journal_mode=WAL")
     db.execute("PRAGMA busy_timeout=8000")
     db.executescript(SCHEMA)
+    upgrade_db(db)
     return db
+
+
+def upgrade_db(db):
+    """Bring a database made by an earlier version up to date: add the soil and wind columns and renew the view."""
+    have = {r[1] for r in db.execute("PRAGMA table_info(readings)")}
+    for col in SOIL_COLUMNS:
+        if col not in have:
+            db.execute(f"ALTER TABLE readings ADD COLUMN {col} REAL")
+    for col in WIND_COLUMNS:
+        if col not in have:
+            db.execute(f"ALTER TABLE readings ADD COLUMN {col} INTEGER")
+    if "wind_m_per_turn" not in {r[1] for r in db.execute("PRAGMA table_info(nodes)")}:
+        db.execute(f"ALTER TABLE nodes ADD COLUMN wind_m_per_turn REAL NOT NULL DEFAULT {WIND_M_PER_TURN}")
+    row = db.execute("SELECT sql FROM sqlite_master WHERE type='view' AND name='v_readings'").fetchone()
+    if row is None or "soil1_kpa" not in row[0] or "gust_ms" not in row[0]:
+        db.executescript("BEGIN; DROP VIEW IF EXISTS v_readings; " + VIEW.strip() + "; COMMIT;")
+    db.commit()
 
 
 def ingest_packet(db, pkt: bytes, key: bytes, ts: int, gw: str = "", rssi=None, snr=None) -> str:
@@ -230,15 +329,33 @@ def ingest_packet(db, pkt: bytes, key: bytes, ts: int, gw: str = "", rssi=None, 
         sess_no, useq, advance = n["sess_no"] - 1, q, False
     else:                                          # the node restarted: its tip count began again at zero
         sess_no, useq, delta = n["sess_no"] + 1, q, t
-    if r["flags"] & F_NO_RAIN:                    # no rain gauge on this node: its rain is unknown, not zero
+    wind = bool(r["flags"] & F_WIND) and r["als_cfg"] == WIND_FORMAT
+    soil = bool(r["flags"] & F_SOIL) and not wind
+    turns = span = gust = None
+    if wind:                                       # the count field carries turns of the rotor, not tips of a bucket
+        gust = r["als_raw"]
+        # the wind since the last packet is known only when this packet follows another from the same power-up
+        follows = advance and delta is not None and sess_no == n["sess_no"] and n["session"] is not None and n["last_seen"] is not None
+        if follows and 0 < ts - n["last_seen"] <= WIND_MAX_SPAN_S:
+            turns, span = delta, ts - n["last_seen"]
+    if soil or wind or r["flags"] & F_NO_RAIN:    # no rain gauge on this node: its rain is unknown, not zero
         delta = None
     ok_sht, ok_als = r["flags"] & F_SHT_OK, r["flags"] & F_ALS_OK
+    soil_t = k1 = k2 = None
+    if wind:                                       # no air sensors on a wind node
+        ok_sht = ok_als = 0
+    if soil:                                       # the sensor fields carry soil readings, not air ones
+        ok_sht = ok_als = 0
+        soil_t = ntc_temp_c(r["t_raw"])
+        k1 = watermark_kpa(watermark_ohms(r["rh_raw"]), soil_t)
+        k2 = watermark_kpa(watermark_ohms(r["als_raw"]), soil_t)
     cur = db.execute(
         "INSERT OR IGNORE INTO readings (ts,node,sess_no,useq,flags,batt_mv,t_raw,rh_raw,als_raw,als_cfg,tips,"
-        "rain_tips,temp_c,rh,lux_sensor,rssi,snr,gw) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "rain_tips,temp_c,rh,lux_sensor,rssi,snr,gw,soil_temp_c,soil1_kpa,soil2_kpa,wind_turns,wind_span_s,gust_turns) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (ts, node, sess_no, useq, r["flags"], r["batt_mv"], r["t_raw"], r["rh_raw"], r["als_raw"], r["als_cfg"], t,
          delta, sht_temp_c(r["t_raw"]) if ok_sht else None, sht_rh(r["rh_raw"]) if ok_sht else None,
-         als_lux(r["als_raw"], r["als_cfg"]) if ok_als else None, rssi, snr, gw))
+         als_lux(r["als_raw"], r["als_cfg"]) if ok_als else None, rssi, snr, gw, soil_t, k1, k2, turns, span, gust))
     if cur.rowcount == 0:
         return "dup"
     if not advance:
@@ -374,6 +491,8 @@ def latest_rows(db, include_test=False, now=None):
     """One dict per node with its newest reading and rain since local midnight.
 
     rain_gauge is False for a node whose newest packet says it has no rain gauge; its two rain figures are then None.
+    kind is "soil" for a soil node, which has soil_temp_c, soil1_kpa and soil2_kpa instead of air readings.
+    kind is "wind" for a wind node, which has wind_ms (mean since its previous packet) and gust_ms, both in m/s.
     """
     now = int(now or time.time())
     lt = time.localtime(now)
@@ -386,11 +505,15 @@ def latest_rows(db, include_test=False, now=None):
         rain = db.execute("SELECT COALESCE(SUM(rain_mm),0) FROM v_readings WHERE node=? AND ts>=?", (n["node"], midnight)).fetchone()[0]
         d = {"node": n["node"], "id": f"{n['node']:04X}", "name": n["name"] or f"node-{n['node']:04X}", "zone": n["zone"] or "",
              "lat": n["lat"], "lon": n["lon"], "age_s": None if n["last_seen"] is None else now - n["last_seen"],
-             "rain_gauge": True,
+             "rain_gauge": True, "kind": "air",
              "rain_today_mm": rain, "rain_total_mm": n["rain_tips_total"] * n["ml_per_tip"] * 10.0 / n["funnel_cm2"]}
         if r:
-            if (r["flags"] or 0) & F_NO_RAIN:
+            if (r["flags"] or 0) & (F_NO_RAIN | F_SOIL):
                 d.update(rain_gauge=False, rain_today_mm=None, rain_total_mm=None)
+            if (r["flags"] or 0) & F_WIND and r["gust_ms"] is not None:
+                d.update(kind="wind", wind_ms=r["wind_ms"], gust_ms=r["gust_ms"])
+            elif (r["flags"] or 0) & F_SOIL:
+                d.update(kind="soil", soil_temp_c=r["soil_temp_c"], soil1_kpa=r["soil1_kpa"], soil2_kpa=r["soil2_kpa"])
             d.update(temp_c=r["temp_c"], rh=r["rh"], lux=r["lux"], batt_v=r["batt_v"], rssi=r["rssi"], snr=r["snr"], gw=r["gw"])
         out.append(d)
     return out
@@ -404,21 +527,25 @@ def cmd_status(db, include_test=False):
     if not rows:
         print("no nodes have reported yet")
         return
-    print(f"{'id':4}  {'name':18} {'zone':12} {'seen':>5} {'F':>6} {'RH%':>4} {'lux':>7} {'rain in':>7} {'batt':>5} {'rssi':>5}")
+    print(f"{'id':4}  {'name':18} {'zone':12} {'seen':>5} {'F':>6} {'RH%':>4} {'lux':>7} {'rain in':>7} {'batt':>5} {'rssi':>5}"
+          f" {'soil F':>6} {'cb 1':>5} {'cb 2':>5} {'mph':>5} {'gust':>5}")
     num = lambda v, f: "-" if v is None else format(v, f)
     inches = lambda mm: None if mm is None else mm / 25.4
+    mph = lambda ms: None if ms is None else ms * MPH
     for d in rows:
         print(f"{d['id']:4}  {d['name'][:18]:18} {d['zone'][:12]:12} {fmt_age(d['age_s']):>5} {num(c_to_f(d.get('temp_c')), '.1f'):>6} "
               f"{num(d.get('rh'), '.0f'):>4} {num(d.get('lux'), '.0f'):>7} {num(inches(d['rain_today_mm']), '.2f'):>7} "
-              f"{num(d.get('batt_v'), '.2f'):>5} {num(d.get('rssi'), '.0f'):>5}")
+              f"{num(d.get('batt_v'), '.2f'):>5} {num(d.get('rssi'), '.0f'):>5}"
+              f" {num(c_to_f(d.get('soil_temp_c')), '.1f'):>6} {num(d.get('soil1_kpa'), '.0f'):>5} {num(d.get('soil2_kpa'), '.0f'):>5}"
+              f" {num(mph(d.get('wind_ms')), '.1f'):>5} {num(mph(d.get('gust_ms')), '.1f'):>5}")
 
 
 def cmd_nodes(db):
-    print(f"{'id':4}  {'name':18} {'zone':12} {'mL/tip':>6} {'lux x':>6} {'T off':>6} {'RH off':>6}  position")
+    print(f"{'id':4}  {'name':18} {'zone':12} {'mL/tip':>6} {'lux x':>6} {'T off':>6} {'RH off':>6} {'m/turn':>6}  position")
     for n in db.execute("SELECT * FROM nodes ORDER BY node"):
         pos = "" if n["lat"] is None else f"{n['lat']:.5f},{n['lon']:.5f}"
         print(f"{n['node']:04X}  {(n['name'] or '')[:18]:18} {(n['zone'] or '')[:12]:12} {n['ml_per_tip']:>6.2f} "
-              f"{n['lux_factor']:>6.2f} {n['temp_offset_c']:>6.2f} {n['rh_offset']:>6.1f}  {pos}")
+              f"{n['lux_factor']:>6.2f} {n['temp_offset_c']:>6.2f} {n['rh_offset']:>6.1f} {n['wind_m_per_turn']:>6.3f}  {pos}")
 
 
 def cmd_set(db, node, fields):
@@ -431,10 +558,13 @@ def cmd_set(db, node, fields):
 
 
 # ---------------------------------------------------------------- simulate ----
-def simulate(url, token, key, nodes=3, count=5, rain=False, gw="sim", start_seq=0, th=False):
+def simulate(url, token, key, nodes=3, count=5, rain=False, gw="sim", start_seq=0, th=False, soil=False, wind=False):
     """Post believable packets from test nodes. Returns the server's answers.
 
     th=True makes them temperature and humidity nodes: no rain gauge, no light sensor.
+    soil=True makes them soil nodes: soil at about 12 C, a first sensor near 18 kPa, and a second one
+    that is drier on the first node and missing on the others.
+    wind=True makes them wind nodes: three more turns in each packet, and a gust of 12 turns in 3 seconds.
     """
     answers = []
     for i in range(count):
@@ -447,6 +577,13 @@ def simulate(url, token, key, nodes=3, count=5, rain=False, gw="sim", start_seq=
                  "batt_mv": 3100 - 10 * k, "t_raw": int((temp_c + 45) / 175 * 65535), "rh_raw": int((rh + 6) / 125 * 65535),
                  "als_raw": 0 if th else 2000 + 500 * k + 10 * i, "als_cfg": 0 if th else 0 | (2 << 2),
                  "tips": 0 if th else (start_seq + i) * (2 if rain else 0)}
+            if soil:
+                share = lambda ohms: int(round(65535.0 * ohms / (ohms + SOIL_RREF)))
+                r.update(flags=F_SOIL | F_NO_RAIN | (F_BOOT if start_seq + i < 3 else 0), t_raw=share(18300 - 200 * k),
+                         rh_raw=share(3000 + 400 * k + 20 * i), als_raw=share(9000) if k == 0 else 0xFFFF, als_cfg=1, tips=0)
+            if wind:
+                r.update(flags=F_WIND | F_NO_RAIN | (F_BOOT if start_seq + i < 3 else 0), t_raw=0, rh_raw=0, als_raw=12,
+                         als_cfg=WIND_FORMAT, tips=(start_seq + i) * 3)
             rx.append({"p": pack(r, key).hex(), "rssi": -80.0 - 5 * k, "snr": 9.5 - k, "age": (count - 1 - i) * 1000})
         req = urllib.request.Request(url, data=json.dumps({"gw": gw, "up": 100 + i, "wifi": -55, "rxn": (i + 1) * nodes, "rx": rx}).encode(),
                                      headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
@@ -472,6 +609,8 @@ def selftest():
     p = pack(r, key)
     assert len(p) == PACKET_LEN and unpack(p, key) == r
     assert abs(sht_temp_c(26000) - 24.43) < 0.01 and abs(sht_rh(40000) - 70.29) < 0.01
+    assert abs(ntc_temp_c(32768) - 25.0) < 0.01 and ntc_temp_c(65535) is None
+    assert watermark_kpa(550.0) == 0.0 and abs(watermark_kpa(3000.0) - 22.16) < 0.01 and abs(watermark_kpa(10000.0) - 67.53) < 0.01
     print("selftest ok")
 
 
@@ -486,12 +625,15 @@ def main(argv=None):
     cl = sub.add_parser("cal"); cl.add_argument("id")
     cl.add_argument("--ml-per-tip", type=float); cl.add_argument("--lux-factor", type=float)
     cl.add_argument("--temp-offset", type=float); cl.add_argument("--rh-offset", type=float)
+    cl.add_argument("--m-per-turn", type=float, help="wind node: metres of wind for one turn of its rotor")
     sub.add_parser("init")
     sub.add_parser("firmware-secrets")
     sm = sub.add_parser("simulate"); sm.add_argument("--url", default=f"http://127.0.0.1:{PORT}/ingest")
     sm.add_argument("--nodes", type=int, default=3); sm.add_argument("--count", type=int, default=5)
     sm.add_argument("--rain", action="store_true"); sm.add_argument("--start-seq", type=int, default=0)
     sm.add_argument("--th", action="store_true", help="temperature and humidity nodes: no rain gauge, no light")
+    sm.add_argument("--soil", action="store_true", help="soil nodes: two Watermark sensors and a soil thermistor")
+    sm.add_argument("--wind", action="store_true", help="wind nodes: a cup rotor and a reed switch")
     sub.add_parser("purge-test")
     sub.add_parser("selftest")
     a = ap.parse_args(argv)
@@ -511,7 +653,7 @@ def main(argv=None):
         return
     if a.cmd == "simulate":
         key, token = load_secrets()
-        for ans in simulate(a.url, token, key, a.nodes, a.count, a.rain, start_seq=a.start_seq, th=a.th):
+        for ans in simulate(a.url, token, key, a.nodes, a.count, a.rain, start_seq=a.start_seq, th=a.th, soil=a.soil, wind=a.wind):
             print(ans)
         return
     db = open_db()
@@ -524,7 +666,8 @@ def main(argv=None):
         cmd_nodes(db)
     elif a.cmd == "cal":
         cmd_set(db, node_id(a.id), {"ml_per_tip": a.ml_per_tip, "lux_factor": a.lux_factor,
-                                    "temp_offset_c": a.temp_offset, "rh_offset": a.rh_offset})
+                                    "temp_offset_c": a.temp_offset, "rh_offset": a.rh_offset,
+                                    "wind_m_per_turn": a.m_per_turn})
         cmd_nodes(db)
     elif a.cmd == "purge-test":
         print("deleted", purge_test(db), "test readings")
