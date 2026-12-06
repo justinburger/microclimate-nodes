@@ -208,7 +208,7 @@ def body(solar=SOLAR):
               .workplane(offset=WALL).rect(ox + 2 * WALL, oy + 2 * WALL).loft())
     tower = fuse(tower, head, box(TX - ox / 2 - WALL, TX + ox / 2 + WALL, TY - oy / 2 - WALL, TY + oy / 2 + WALL, zh, Z_RIM))
     outer = fuse(shell, pod, tower, _saddle(), *_funnel_bosses(),
-                 *[cyl(EAR_R, 0, 7, ex, ey) for ex, ey in EARS])
+                 *[cyl(EAR_R, 0, EAR_H, ex, ey) for ex, ey in EARS])
 
     wet = cyl(R_SI, -1, Z_SEAT + 1).intersect(north)
     dry = fuse(cyl(R_SI, -1, Z_SEAT - 1).intersect(south),
@@ -236,7 +236,7 @@ def body(solar=SOLAR):
         b = b.cut(recess).cut(slot)
 
     for ex, ey in EARS:
-        b = b.cut(cyl(INSERT_D / 2, -1, INSERT_L, ex, ey))
+        b = b.cut(cyl(INSERT_D / 2, -1, SCREW_HOLE, ex, ey))
     for sx in (1, -1):
         b = b.cut(cyl(INSERT_D / 2, Z_SEAT - INSERT_L, Z_SEAT + 1, sx * (R_SO + 4.5), 0))
     return b.clean()
@@ -364,7 +364,10 @@ def _shield_z():
     return zt, z_att0, atts, z_bot
 
 
-def shield():
+def shield(centre=None, ears=None):
+    """The radiation shield. By default it hangs under the node's lid; thnode.py passes its own centre and ears."""
+    cx0, cy0 = centre or (SH_X, SH_Y)
+    ears = ears or EARS
     zt, z_att0, atts, z_bot = _shield_z()
     ro, rt = SH_RO, SH_RT + SH_TT
     roof = revolve([(5.0, zt), (9.0, zt), (ro, zt - (ro - 9.0)), (ro, zt - (ro - 9.0) - SH_CT),
@@ -393,8 +396,8 @@ def shield():
     # legs up to the four lid screws
     under_roof = revolve([(0, zt - 1.5), (9.1, zt - 1.5), (ro + 40, zt - (ro + 40 - 9.0) - SH_CT), (ro + 40, -BIG), (0, -BIG)])
     legs = []
-    for ex, ey in EARS:
-        dx, dy = ex - SH_X, ey - SH_Y
+    for ex, ey in ears:
+        dx, dy = ex - cx0, ey - cy0
         rp, az = sqrt(dx * dx + dy * dy), degrees(atan2(dy, dx))
         r_hit = (rp - 2.0 + 9.0) / 2.0
         r_end = r_hit - 1.5
@@ -406,10 +409,11 @@ def shield():
         leg = fuse(leg, web).cut(under_roof).cut(cyl(1.7, zt - 8, zt + 1, rp, 0))
         legs.append(rot_z(fuse(leg, pad), az))
     sh = fuse(sh, *legs)
-    return sh.translate(V(SH_X, SH_Y, 0)).clean()
+    return sh.translate(V(cx0, cy0, 0)).clean()
 
 
-def carrier():
+def carrier(centre=None):
+    cx0, cy0 = centre or (SH_X, SH_Y)
     zt, z_att0, atts, z_bot = _shield_z()
     rp = SH_RT - 0.3
     cap = cyl(SH_RT + SH_TT + 2.0, z_bot - 2.0, z_bot)
@@ -430,7 +434,7 @@ def carrier():
     c = fuse(*parts, ring, stem, rib)
     for a in range(0, 360, 45):                   # vents and drain
         c = c.cut(rot_z(cyl(2.4, z_bot - 3, z_bot + 1, 12.5, 0), a + 22.5))
-    return c.translate(V(SH_X, SH_Y, 0)).clean()
+    return c.translate(V(cx0, cy0, 0)).clean()
 
 
 # ---------------------------------------------------------------- screen ----

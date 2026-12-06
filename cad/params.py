@@ -61,8 +61,11 @@ TNG_H = 2.6         # leaves 1.6 mm for a 2 mm soft cord in the groove
 LID_T = 2.4
 EARS = [(58.1, -24.0), (-58.1, -24.0), (53.0, -84.0), (-53.0, -84.0)]
 EAR_R = 5.5
+EAR_H = 11.0        # height of the screw ears on the body
 INSERT_D = 4.0      # hole for an M3 x 5.7 mm brass heat-set insert
 INSERT_L = 6.4
+SCREW_HOLE = 10.2   # depth of the lid screw holes: the insert, then room for the tip of an M3 x 12
+                    # (through the shield's leg and the lid it reaches 7.1 mm, through the lid alone 9.6 mm)
 
 # ---- tipping bucket (bucket frame: pivot axis at the origin) ------------------
 BK_L = 30.0         # half length (pivot to open end)
