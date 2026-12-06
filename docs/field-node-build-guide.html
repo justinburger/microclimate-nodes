@@ -79,14 +79,17 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
 <div class="wrap">
 
 <header>
-  <div class="eyebrow">Burger Family Farm · build sheet v8, temperature and humidity node added · 5 Dec 2026</div>
+  <div class="eyebrow">Burger Family Farm · build sheet v10, wind and soil nodes added · 5 Dec 2026</div>
   <h1>Microclimate Field Nodes</h1>
   <p class="lede">Thirty identical stations that report air temperature, humidity, sunlight and water falling on them (rain or sprinklers) every five minutes over LoRa. Each runs for years on two lithium AA cells. One printed ASA enclosure, about 120 mm across, clamps to any post. The print plates are sliced and ready; this sheet has the parts, the order to print in, and what it takes to receive and record the data.</p>
 </header>
 
 <section class="callout">
-  <h3>New on 5 Dec: a node with no rain gauge</h3>
-  <p>A second, smaller node that measures temperature and humidity only. It prints on one plate instead of two (about 6.5 hours and 150 g of ASA), costs about $34, and has two bodies: one clamps to a post like the full node, one hangs from above by an eye on its roof. It uses the full node's radiation shield and sensor carrier, so the two kinds of node read alike. See <a href="#th">Temperature and humidity node</a> below. It is drawn, checked in CAD and sliced. It has not been printed.</p>
+  <h3>New on 5 Dec: three more kinds of node</h3>
+  <p><b>Soil node.</b> Reads soil moisture at two depths and soil temperature, and reports through the same gateway, Hermes and Grafana as every other node. One plate (4.2 hours, 111 g), about $125 with two moisture sensors or $79 with one. See <a href="#soil">Soil node</a> below.</p>
+  <p><b>Temperature and humidity node.</b> The air node without the rain gauge and the light sensor: one plate instead of two (about 6.5 hours and 150 g), about $34, with a body for a post and a body that hangs. See <a href="#th">Temperature and humidity node</a> below.</p>
+  <p><b>Wind node.</b> A cup rotor on two small ball bearings, on top of the temperature and humidity node's round pod, counted by a reed switch inside the dry pod. It reports the mean wind speed and the strongest three-second gust every five minutes. Two plates (4.8 hours, 117 g), about $30. See <a href="#wind">Wind node</a> below.</p>
+  <p>All three are drawn, checked in CAD and sliced. None has been printed.</p>
 </section>
 
 <section class="callout">
@@ -127,9 +130,14 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
     <tr><td>5</td><td>Gateway box</td><td>Gateway body, lid with the board mast and the PoE splitter cradle, gland halves</td><td class="n">5.1 h</td><td class="n">137 g</td></tr>
     <tr><td>6</td><td>Temp + humidity node: post mount</td><td>One whole node: round body with the post saddle, lid, shield, sensor carrier. 6 mm outer brim on the body, lid and shield.</td><td class="n">6.7 h</td><td class="n">152 g</td></tr>
     <tr><td>7</td><td>Temp + humidity node: hanging</td><td>One whole node: round body with the hanging eye, and the same lid, shield and carrier as plate 6</td><td class="n">6.4 h</td><td class="n">143 g</td></tr>
+    <tr><td>8</td><td>Soil node</td><td>One whole node: the wider round body with the post saddle, the lid with its connector rack, and two pins that blank unused cable glands. 6 mm outer brim on the body and the lid.</td><td class="n">4.2 h</td><td class="n">111 g</td></tr>
+    <tr><td>9</td><td>Wind node: body + lid</td><td>Round body with the post saddle and a hollow tower on its roof; lid with the board deck and the mast that carries the reed switch. 6 mm outer brim on both.</td><td class="n">3.6 h</td><td class="n">96 g</td></tr>
+    <tr><td>10</td><td>Wind node: rotor</td><td>Hub, three arms and three cone cups in one piece (6 mm outer brim), the cap, and two spacers (one spare)</td><td class="n">1.2 h</td><td class="n">22 g</td></tr>
     <tr class="total"><td colspan="3">One full node (plates 2 and 3)</td><td class="n">12.2 h</td><td class="n">296 g</td></tr>
     <tr class="total"><td colspan="3">Thirty full nodes: plates 2 and 3, thirty times each</td><td class="n">367 h</td><td class="n">8.9 kg</td></tr>
     <tr class="total"><td colspan="3">One temperature and humidity node (plate 6 or plate 7, once)</td><td class="n">6.7 or 6.4 h</td><td class="n">152 or 143 g</td></tr>
+    <tr class="total"><td colspan="3">One soil node (plate 8, once)</td><td class="n">4.2 h</td><td class="n">111 g</td></tr>
+    <tr class="total"><td colspan="3">One wind node (plates 9 and 10)</td><td class="n">4.8 h</td><td class="n">117 g</td></tr>
   </table></div>
   <div class="figs">
     <figure><div class="plate"><img src="img/plate-2.png" alt="Plate 2 seen from above"></div><figcaption>Plate 2: funnel (rim down) and shield (printed upside down on its top ring and four leg pads).</figcaption></figure>
@@ -139,12 +147,12 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
   <div class="two">
     <div>
       <h3>Settings baked into the file</h3>
-      <p>0.2 mm layers, 4 walls with the Arachne wall generator (it fills the 1.0 to 1.6 mm walls solid, where the stock setting would leave a seam down the middle), 5 top and bottom layers, 15% gyroid, no supports, nozzle 260 °C, bed 100 °C (the figure in Bambu's own ASA preset for this printer; the generic preset says 90), and nozzle clumping detection on, which Bambu Studio recommends for ASA. Every plate is laid out clear of the strip at the back of the bed that the printer uses for that check. The funnel, both shields, all three lids and the two round bodies carry their own wide-brim setting, and the lids print as a solid plate. If the spool is Bambu's own ASA, switch the filament preset to it and re-slice.</p>
+      <p>0.2 mm layers, 4 walls with the Arachne wall generator (it fills the 1.0 to 1.6 mm walls solid, where the stock setting would leave a seam down the middle), 5 top and bottom layers, 15% gyroid, no supports, nozzle 260 °C, bed 100 °C (the figure in Bambu's own ASA preset for this printer; the generic preset says 90), and nozzle clumping detection on, which Bambu Studio recommends for ASA. Every plate is laid out clear of the strip at the back of the bed that the printer uses for that check. The funnel, both shields, all five lids, the four round bodies and the wind rotor carry their own wide-brim setting, and the lids print as a solid plate. If the spool is Bambu's own ASA, switch the filament preset to it and re-slice.</p>
       <p>Close the door, leave the aux fan off, dry the filament, and let the chamber warm for ten minutes before plate 3: the P2S chamber is not heated and owners report corner lifting on large ASA parts started cold.</p>
     </div>
     <div>
       <h3>What the slicer checked, and what it cannot</h3>
-      <p>All seven plates slice with no supports and no warnings. Its first pass flagged the shield's wide windows as unprintable overhangs, which is what led to the narrower windows.</p>
+      <p>All ten plates slice with no supports and no warnings. Its first pass flagged the shield's wide windows as unprintable overhangs, which is what led to the narrower windows.</p>
       <p>Printing started on 29 Nov 2026. The first try at plate 3 lifted a corner of the lid early in the print: the lid sat in the front left corner of the bed with no brim, and its 2.4 mm plate had a thin sparse core capped by a layer printed with the fan at 80%. The plate was changed that day: the lid sits 22 mm in from the edge, has a 6 mm brim, prints solid, and the bed runs at 100 °C. That layout has not been printed yet.</p>
       <p>The fit test is 39 g and under two hours before committing seven hours to a body. Buy 10 kg of white ASA for the full run.</p>
     </div>
@@ -160,7 +168,7 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
     <tr><td>Shield ring and carrier</td><td>The carrier pushes in, clicks, and holds when shaken. It comes out with a firm pull.</td><td>Too loose or too tight: change <span class="mono">SNAP_H</span> by 0.2 mm.</td></tr>
     <tr><td>Bucket</td><td>The 5 × 2 mm magnets press into the end pockets. The 2 mm pin spins freely in the hub.</td><td>Adjust <span class="mono">MAG_D</span> or <span class="mono">PIN_D</span> clearance.</td></tr>
   </table></div>
-  <p class="sub">Every name above is a number in <span class="mono">cad/params.py</span>. After a change, <span class="mono">cad/build.py</span> regenerates the parts (<span class="mono">cad/thnode_build.py</span> for the temperature and humidity node) and <span class="mono">print/make_plates.py</span> re-slices every plate in a few minutes.</p>
+  <p class="sub">Every name above is a number in <span class="mono">cad/params.py</span>. After a change, <span class="mono">cad/build.py</span> regenerates the parts (<span class="mono">cad/thnode_build.py</span> for the temperature and humidity node, <span class="mono">cad/soilnode_build.py</span> for the soil node, <span class="mono">cad/wind_build.py</span> for the wind node) and <span class="mono">print/make_plates.py</span> re-slices every plate in a few minutes.</p>
 </section>
 
 <section>
@@ -268,6 +276,212 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
   </ol>
 </section>
 
+<section id="soil">
+  <h2>Soil node</h2>
+  <p class="sub">The same board, cells and radio as the other nodes, reading soil instead of air: two Irrometer Watermark sensors buried at two depths, and a soil temperature probe. It sends the same 22-byte packet to the same gateway, so nothing changes on the gateway. Hermes turns the readings into soil water tension and soil temperature, and the Grafana dashboard has a Soil row for them. Print plate 8: it is one whole node.</p>
+  <div class="exploded slim">
+    <figure>
+      <div class="plate">
+        <img src="img/soil-exploded.png" alt="Exploded view of the soil node">
+        <span class="pin" style="left:79%;top:31%">1</span>
+        <span class="pin" style="left:84%;top:62%">2</span>
+        <span class="pin" style="left:66%;top:57%">3</span>
+        <span class="pin" style="left:61%;top:50%">4</span>
+        <span class="pin" style="left:30%;top:56%">5</span>
+        <span class="pin" style="left:19%;top:78%">6</span>
+      </div>
+      <figcaption>Rendered from the CAD model, seen from the post side. The orange blocks stand in for the lever connectors, the brown one for the AA holder; the board lies behind the connectors.</figcaption>
+    </figure>
+    <ol class="parts">
+      <li><div><b>Body</b><span>The temperature and humidity node's pod, 16 mm wider (116 mm across): a closed pod with a 45° cone roof and the same V-block saddle for a stake or a T-post. Nothing hangs under it.</span></div></li>
+      <li><div><b>Lid</b><span>Closes the pod from below on the same joint as every node: tongue, groove, 2 mm cord and four screws into inserts. Everything is on the lid, so the node comes apart as one piece with its cables.</span></div></li>
+      <li><div><b>Board</b><span>Heltec T114 on the usual raised deck. A five-pin piece of the header strip that comes with the board is soldered into holes 9 to 13 of one row and carries three resistors.</span></div></li>
+      <li><div><b>AA holder, on its edge</b><span>As in the temperature and humidity node, with the cells facing the lid's rim on the side away from the post.</span></div></li>
+      <li><div><b>Six lever connectors</b><span>WAGO 221-412. They stand loose in a rack, wire ends down, levers toward the post. Each joins one sensor wire to one wire from the board with no tools and no solder, so a sensor can be changed in the field. Notches on the rack's back wall number the three pairs.</span></div></li>
+      <li><div><b>Three cable glands</b><span>PG7 nylon glands in the lid, one under each pair of connectors. A cable comes up through its gland straight into the two connectors above it. The glands grip the cables and seal them; a printed pin blanks a gland that is not used.</span></div></li>
+    </ol>
+  </div>
+  <div class="figs four">
+    <figure><div class="plate"><img src="img/soil-post.png" alt="Soil node on a stake"></div>
+      <figcaption>On a stake. The cables leave the lid on the post side and run down the stake to the sensors.</figcaption></figure>
+    <figure><div class="plate"><img src="img/soil-under.png" alt="Soil node from below"></div>
+      <figcaption>From below: three glands, pointing down, under the roof of the pod.</figcaption></figure>
+    <figure><div class="plate"><img src="img/soil-lid.png" alt="The lid, loaded"></div>
+      <figcaption>The lid, loaded, from the post side: six connectors in the rack over the three gland nuts, the board behind them, the AA holder at the back.</figcaption></figure>
+    <figure><div class="plate"><img src="img/soil-section.png" alt="Section through the soil node"></div>
+      <figcaption>Section. A cable rises through its gland into the connector above. The pigtails from the board pass under the rack's back wall.</figcaption></figure>
+  </div>
+  <div class="two">
+    <div>
+      <h3>What it measures</h3>
+      <p><b>Soil water tension</b>, in kilopascals, which is the same number as centibars: how hard a root has to pull to get water. 0 is saturated soil; the number climbs as the soil dries, up to about 200. It is the figure irrigation guidance is written in, and it means the same thing in sand and in clay, so there is nothing to calibrate to your soil.</p>
+      <div class="tbl"><table>
+        <tr><th>Soil</th><th class="n">Full after irrigation</th><th class="n">Irrigate at</th></tr>
+        <tr><td>Loamy sand, sandy loam</td><td class="n">10 to 15</td><td class="n">20 to 30</td></tr>
+        <tr><td>Loam, silt loam</td><td class="n">20 to 30</td><td class="n">30 to 50</td></tr>
+        <tr><td>Clay loam, clay</td><td class="n">30 to 40</td><td class="n">50 to 60</td></tr>
+      </table></div>
+      <p class="sub" style="margin-top:10px">Centibars, from Oregon State Extension EM 9868 (written for tensiometers, which read the same quantity). Shallow-rooted, high-value crops are often watered at the low end.</p>
+      <p><b>Soil temperature</b>, from a sealed thermistor probe buried beside the sensors. Useful on its own for planting dates, and Hermes uses it to correct the moisture reading, which shifts about 2% per degree C. With no probe connected it assumes 24 °C, as Irrometer's own meters do.</p>
+    </div>
+    <div>
+      <h3>Why the Watermark sensor</h3>
+      <p>The <a href="https://www.irrometer.com/200ss.html">Irrometer Watermark 200SS</a> is a stainless and plastic cylinder, 22 mm across and 83 mm long, that stays in the ground for years and is not harmed by freezing. Electrically it is a resistor (550 ohms wet to about 30,000 dry), so it works at whatever voltage the two AA cells are at and draws nothing between readings.</p>
+      <p>The cheaper capacitive probes are a third of the price, but the ones sold for this need 3.3 V or more (this node's supply runs from 2.7 to 3.3 V), have to be calibrated to each soil, and are not built to stay buried. If cost matters more than those three things, that is the other road.</p>
+      <h3>How it is read</h3>
+      <p>Direct current corrodes a Watermark's electrodes, and wet soil joins every sensor in it to every other. So each sensor hangs between two pins of its own: the node passes a 0.1 millisecond pulse one way and an equal pulse the other way, four times, and leaves a sensor's pins disconnected while it reads the others. Nothing in the soil is tied to the node's ground. This is Irrometer's own published method, with the board's pins doing the job of their switching chip. Hermes uses Irrometer's own conversion from resistance to centibars.</p>
+    </div>
+  </div>
+  <h3>Parts for one soil node</h3>
+  <div class="tbl"><table>
+    <tr><th>Part</th><th>Exact item</th><th class="n">Qty</th><th class="n">Each</th><th class="n">Node</th><th>Price</th></tr>
+    <tr><td>Moisture sensor</td><td>Irrometer Watermark 200SS-5 (5 ft lead, two 20 AWG wires): <a href="https://frostproof.com/watermark-5-foot-soil-moisture-sensor-200ss-5">Frostproof Growers Supply</a>, $46.00; <a href="https://selectumllc.com/i/Irrometer-200SS-5">Selectum</a>, $46.53. One is enough for a single depth. The 200SS-15 has a 15 ft lead.</td><td class="n">2</td><td class="n">$46.00</td><td class="n">$92.00</td><td><span class="tag live">live</span></td></tr>
+    <tr><td>Soil temperature</td><td>10 kΩ NTC thermistor probe, B 3950, 1%, sealed stainless tip about 5 × 25 mm, on a 2 m two-wire lead. A generic part sold in packs of five.</td><td class="n">1</td><td class="n">$2.00</td><td class="n">$2.00</td><td><span class="tag chk">check</span></td></tr>
+    <tr><td>Resistors</td><td>10 kΩ, 1%, metal film, ¼ W</td><td class="n">3</td><td class="n">$0.05</td><td class="n">$0.15</td><td><span class="tag chk">check</span></td></tr>
+    <tr><td>Connectors</td><td>WAGO 221-412 lever connector, two wires, 24 to 12 AWG</td><td class="n">6</td><td class="n">$0.50</td><td class="n">$3.00</td><td><span class="tag chk">check</span></td></tr>
+    <tr><td>Cable glands</td><td>PG7 nylon gland with locknut, for cable of 3 to 6.5 mm (12.5 mm thread)</td><td class="n">3</td><td class="n">$0.40</td><td class="n">$1.20</td><td><span class="tag chk">check</span></td></tr>
+    <tr><td>Board, cells, holder, diode</td><td>As in Parts for one node below: Heltec T114, two lithium AAs, 2 × AA holder, 1N5817</td><td class="n"></td><td class="n"></td><td class="n">$21.61</td><td><span class="tag live">live</span></td></tr>
+    <tr><td>Hardware</td><td>Four M3 inserts, four M3 × 10 screws from the assortment kit, 0.35 m of cord, two hose clamps</td><td class="n"></td><td class="n"></td><td class="n">$2.81</td><td><span class="tag live">live</span></td></tr>
+    <tr><td>Filament</td><td>White ASA, 111 g (sliced)</td><td class="n"></td><td class="n"></td><td class="n">$2.67</td><td><span class="tag live">live</span></td></tr>
+    <tr class="total"><td colspan="4">One soil node with two moisture sensors (with one: $79.44)</td><td class="n">$125.44</td><td></td></tr>
+  </table></div>
+  <p class="sub">The sensor prices were read from both sellers' pages on 5 Dec 2026. The four rows tagged <span class="tag chk">check</span> are generic parts with typical prices: Amazon could not be read today, so buy any listing that matches the description. The lid screws here are M3 × 10: nothing hangs under this lid, and an M3 × 12 would reach within 0.6 mm of the end of its hole.</p>
+  <div class="two">
+    <div>
+      <h3>Wiring</h3>
+      <div class="tbl"><table>
+        <tr><th>On the T114</th><th>Pin</th><th>What goes on it</th></tr>
+        <tr><td>Row P2, hole 9</td><td class="mono">1.13</td><td>Resistor A, to hole 10</td></tr>
+        <tr><td>Row P2, hole 10</td><td class="mono">0.31</td><td>Resistor A. Wire to pair 2 (two notches)</td></tr>
+        <tr><td>Row P2, hole 11</td><td class="mono">0.29</td><td>Resistor B, to hole 12. Wire to pair 3 (three notches)</td></tr>
+        <tr><td>Row P2, hole 12</td><td class="mono">0.30</td><td>Resistors B and C</td></tr>
+        <tr><td>Row P2, hole 13</td><td class="mono">0.28</td><td>Resistor C, to hole 12. Wire to pair 1 (one notch)</td></tr>
+        <tr><td>Row P2, hole 3</td><td class="mono">0.08</td><td>Wire to pair 1</td></tr>
+        <tr><td>Row P1, hole 6</td><td class="mono">0.16</td><td>Wire to pair 2</td></tr>
+        <tr><td>Row P1, hole 5</td><td class="mono">0.13</td><td>Wire to pair 3</td></tr>
+        <tr><td class="mono">Vbat socket</td><td></td><td>AA holder through the diode, as on every node</td></tr>
+      </table></div>
+    </div>
+    <div>
+      <p>Holes are counted from the USB end; row P2 is the row that starts with Ve. Break a five-pin piece off the header strip that comes with the board and solder it into holes 9 to 13 with its long pins standing up on the front of the board. Each resistor then stands between two neighbouring pins, and three of the wires solder to pins as well. The other three wires go into their holes in the usual way.</p>
+      <p>Pair 1 is the first moisture sensor (put it at the shallow depth), pair 2 the second (deep), pair 3 the temperature probe. Each connector takes one wire from the board and one from the sensor. Neither kind of sensor has a polarity: its two wires go either way round into its pair.</p>
+      <p>Nothing connects to GND or to Ve. That is deliberate: a sensor wired to ground could not be read both ways round, and could not be disconnected while another is read.</p>
+      <h3>Firmware</h3>
+      <p>In <span class="mono">firmware/node</span> run <span class="mono">../.venv/bin/pio run -e node_soil -t upload</span> (the file to drag is <span class="mono">.pio/build/node_soil/fieldnode.uf2</span>). It reports every five minutes. On the serial monitor each report prints the three readings as a share of 65535; a sensor that is not connected reads 65535.</p>
+      <p>On Hermes, <span class="mono">microclimate.py status</span> shows soil temperature and the two tensions in the last three columns, with a dash for a sensor that is not connected. The air, light and rain columns show a dash for a soil node.</p>
+    </div>
+  </div>
+  <h3>Putting one together</h3>
+  <ol class="steps">
+    <li>Set four inserts in the body's ears from below.</li>
+    <li>Fit the three glands in the lid, bodies below. Slide each locknut in under the rack from the post side and seat it between its two low ribs, flats against them: the ribs stop it turning, so each gland tightens from below with one hand.</li>
+    <li>Solder the header piece, the three resistors and the six wires to the board (table above). Push the three wires that go into plain holes in from the front, so that all six leave the top of the board. Leave them about 150 mm long, trim them to suit when the board is on its deck, and strip 11 mm at their free ends. Test, then conformal coat the board with the usual masking.</li>
+    <li>Stand the AA holder on its long edge between its brackets on foam tape, cells facing the rim. Diode in its + lead, plug lead into the Vbat socket, board onto its deck with the USB socket at the open end. Clip the antenna on and tie it upright to the post beside the board.</li>
+    <li>Lead each pair of wires from the board over the deck's rail, down behind the rack, under its back wall and up into its pair of connectors, one wire per connector. Stand the connectors in the rack, wire ends down, levers toward the post side.</li>
+    <li>For each sensor: push its cable up through its gland, strip 11 mm, lift the pair of connectors out of the rack, put one wire in each, close the levers, and sit them back down while you draw the slack out through the gland. Tighten the gland. Push a printed pin into any gland with no cable and tighten it.</li>
+    <li>Lay the cord in the body's groove, fit the cells, bring the lid up into the body with the glands on the post side, and fit four M3 × 10 screws.</li>
+  </ol>
+  <h3>In the ground</h3>
+  <ol class="steps">
+    <li>Soak the Watermark sensors overnight, and again for half an hour on the morning you install them, standing in water about halfway up. Install them wet. A new sensor settles over its first two wettings and dryings in the ground.</li>
+    <li>Make a 7/8 in (22 mm) hole to the depth you want. Pour in a thick slurry of sieved soil and water, push the sensor down into it until slurry rises around it, and backfill. Soil contact is what makes the reading true.</li>
+    <li>Depths: a usual choice in vegetable beds is sensor 1 in the root zone at about 6 in and sensor 2 below it at about 12 in. When the shallow one dries the crop wants water; when the deep one starts to wet, the irrigation has gone far enough. Keep sensors about a foot apart.</li>
+    <li>Bury the temperature probe beside sensor 1 at the same depth.</li>
+    <li>Mount the pod no more than about 3 ft up the stake: the 5 ft sensor leads have to reach from the pod to the sensors. Tie the cables to the stake.</li>
+    <li>Lift the sensors before tilling. Dig them out rather than pulling on the lead, or glue each one to a length of ½ in class 315 PVC pipe when you install it, which Irrometer makes them to fit, and pull on the pipe.</li>
+  </ol>
+</section>
+
+<section id="wind">
+  <h2>Wind node</h2>
+  <p class="sub">A cup anemometer on the temperature and humidity node's round pod, with the same board, cells and radio inside. It sends the same 22-byte packet to the same gateway. Hermes turns its counts into a mean wind speed and a three-second gust for every five minutes, and the Grafana dashboard has a Wind row for them. Print plates 9 and 10.</p>
+  <div class="exploded slim">
+    <figure>
+      <div class="plate">
+        <img src="img/wind-exploded.png" alt="Exploded view of the wind node">
+        <span class="pin" style="left:63%;top:4%">1</span>
+        <span class="pin" style="left:62%;top:13%">2</span>
+        <span class="pin" style="left:22%;top:20%">3</span>
+        <span class="pin" style="left:27%;top:63%">4</span>
+        <span class="pin" style="left:64%;top:73%">5</span>
+        <span class="pin" style="left:78%;top:94%">6</span>
+      </div>
+      <figcaption>Rendered from the CAD model. The brown block stands in for the AA holder and the green one for the board.</figcaption>
+    </figure>
+    <ol class="parts">
+      <li><div><b>Cap</b><span>Pushes onto the top of the hub and keeps rain off the upper bearing and the screw head. It turns with the rotor.</span></div></li>
+      <li><div><b>Axle</b><span>One M3 × 25 screw from the kit through two 623 ball bearings (3 × 10 × 4 mm) with a printed spacer between their inner rings, and an M3 nut under the lower one. The end of the screw goes into an insert in the top of the tower.</span></div></li>
+      <li><div><b>Rotor</b><span>Hub, three arms and three cone cups printed as one piece, 140 mm across, 23 g. One 5 × 2 mm magnet sits in its base; two printed weights opposite balance it. The hub hangs down over the tower like a skirt, so rain cannot reach the lower bearing.</span></div></li>
+      <li><div><b>Body</b><span>The temperature and humidity node's pod and post saddle, with a hollow tower on the roof instead of the cone's tip. Nothing passes through its wall.</span></div></li>
+      <li><div><b>Reed switch on its mast</b><span>A glass reed switch stands in a groove at the top of a mast on the lid, inside the tower. The magnet passes 9 mm from it once a turn and closes it. It stays in the dry pod and no wire runs between the lid and the body.</span></div></li>
+      <li><div><b>Lid</b><span>The temperature and humidity node's lid with no hole in it: board on its deck, AA holder on its edge, four M3 × 12 screws. The mast grows out of the post the antenna is tied to.</span></div></li>
+    </ol>
+  </div>
+  <div class="figs four">
+    <figure><div class="plate"><img src="img/wind-post.png" alt="Wind node on a stake"></div>
+      <figcaption>On a stake. The top of the post must not stand above the saddle block: the cups pass 39 mm over it.</figcaption></figure>
+    <figure><div class="plate"><img src="img/wind-section.png" alt="Section through the wind node"></div>
+      <figcaption>Section. The mast leans in over the board and rises inside the tower.</figcaption></figure>
+    <figure><div class="plate"><img src="img/wind-top.png" alt="Section through the tower, the bearings and the magnet"></div>
+      <figcaption>The tower. Top to bottom: cap, screw head, bearing, spacer (orange), bearing, nut. Blue is the reed switch; red is the magnet as it passes.</figcaption></figure>
+    <figure><div class="plate"><img src="img/wind-lid.png" alt="The lid of the wind node"></div>
+      <figcaption>The lid, loaded. The reed switch lies in the groove on the far side of the mast's top.</figcaption></figure>
+  </div>
+  <div class="two">
+    <div>
+      <h3>Parts for one</h3>
+      <div class="tbl"><table>
+        <tr><th>Part</th><th class="n">Node</th></tr>
+        <tr><td>Board, two cells, holder, diode (as every node)</td><td class="n">$21.61</td></tr>
+        <tr><td>Two <a href="https://www.amazon.com/dp/B0C3V65NRS">S623ZZ ball bearings, 3 × 10 × 4 mm</a>, listed as stainless, 10 for $10.99 <span class="tag live">live</span></td><td class="n">$2.20</td></tr>
+        <tr><td><a href="https://www.amazon.com/dp/B081JHQ55P">Glass reed switch, normally open, 2 × 14 mm, 10 to 15 AT</a>, 20 for $9.49 <span class="tag live">live</span></td><td class="n">$0.47</td></tr>
+        <tr><td><a href="https://www.amazon.com/dp/B07HDFVM49">1 MΩ resistor, ¼ W</a>, 100 for $5.49 <span class="tag live">live</span></td><td class="n">$0.05</td></tr>
+        <tr><td>One 5 × 2 mm magnet, five inserts, four M3 × 12, an M3 × 25 and a nut from the kit, 0.3 m of cord</td><td class="n">$1.03</td></tr>
+        <tr><td>Two hose clamps</td><td class="n">$2.00</td></tr>
+        <tr><td>White ASA, 117 g (sliced)</td><td class="n">$2.81</td></tr>
+        <tr class="total"><td>One wind node</td><td class="n">$30.17</td></tr>
+      </table></div>
+      <p class="sub" style="margin-top:10px">The three new parts' prices were read from their Amazon listings on 5 Dec 2026. Everything else is in the table under Parts for one node. No sensor boards, no sensor cable.</p>
+    </div>
+    <div>
+      <h3>Why a reed switch, and what it sends</h3>
+      <p>The rain gauge's Hall switch looks at its magnet only 20 times a second, which is too slow for a rotor that turns up to about 30 times a second in a gale. A reed switch has no such limit and draws nothing while open. The 1 MΩ resistor holds the pin up and lets about 3 µA flow while the reed is closed.</p>
+      <p>The node counts every closing and sends a running count of turns, so a lost packet loses no wind, plus the most turns in any three seconds since its last packet. Hermes divides the turns by the time between packets for the mean and uses the three-second figure for the gust.</p>
+      <p>Speed is turns per second times a figure for the rotor: 0.94 m of wind per turn to start with, an estimate from the cup geometry that could be 25% out. It is a calibration number on Hermes, like the bucket's mL per tip.</p>
+      <h3>Firmware</h3>
+      <p>In <span class="mono">firmware/node</span> run <span class="mono">../.venv/bin/pio run -e node_wind -t upload</span>. The file to drag, if needed, is <span class="mono">.pio/build/node_wind/fieldnode.uf2</span>. It reads no other sensors.</p>
+    </div>
+  </div>
+  <h3>Wiring</h3>
+  <div class="tbl"><table>
+    <tr><th>T114 pin</th><th>Goes to</th></tr>
+    <tr><td class="mono">Vbat socket</td><td>AA holder +, through the 1N5817 diode, as on every node</td></tr>
+    <tr><td class="mono">1.01</td><td>One lead of the reed switch, and one end of the 1 MΩ resistor</td></tr>
+    <tr><td class="mono">GND</td><td>The other lead of the reed switch (the GND hole between 3V3 and 0.13)</td></tr>
+    <tr><td class="mono">3V3</td><td>The other end of the 1 MΩ resistor. 3V3 and 1.01 are five holes apart in row P1, so the resistor lies across the back of the board between them.</td></tr>
+  </table></div>
+  <h3>Putting one together</h3>
+  <ol class="steps">
+    <li>Set five inserts: four in the body's ears from below, one in the top of the tower.</li>
+    <li>Press a magnet into the pocket in the rotor's base and fill the pocket over it with silicone.</li>
+    <li>Push one bearing up into the seat inside the hub from below. Drop the spacer down the hole from the top so it rests on that bearing, then push the second bearing into the top seat.</li>
+    <li>Put the M3 × 25 screw down through both bearings. Hold an M3 nut in needle-nose pliers up inside the hub and turn the screw into it until the nut touches the lower bearing: snug, not tight. Flick the rotor: it should spin freely and coast to a stop.</li>
+    <li>Screw the rotor onto the tower until the nut sits on the tower's top. Push the cap on.</li>
+    <li>Solder a 120 mm wire to each lead of the reed switch, without bending the leads within 3 mm of the glass. Lay it in the groove at the top of the mast with the middle of the glass level with the two nicks, put a small cable tie in each pair of notches over the leads, and add a dab of silicone.</li>
+    <li>Build the lid as for the temperature and humidity node (AA holder on its edge, board on its deck, antenna tied to the lower part of the post) and wire it as the table above. Conformal coat the board with the same masking.</li>
+    <li>Lay the cord in the body's groove, fit the cells, and bring the lid straight up into the body so the mast goes up inside the tower. Four M3 × 12 screws.</li>
+    <li>Clamp it to the very top of a post, with the top of the post no higher than the top of the saddle block, and level it.</li>
+  </ol>
+  <h3>Three checks, and what each result means</h3>
+  <div class="tbl"><table>
+    <tr><th>Check</th><th>How</th><th>Pass</th><th>If not</th></tr>
+    <tr><td><b>One count a turn</b></td><td>Plug in USB, run <span class="mono">../.venv/bin/pio device monitor</span>, and turn the rotor slowly by hand ten times</td><td>The <span class="mono">turns</span> figure goes up by ten</td><td>No counts: the reed is not closing. Check the glass is level with the nicks and the two wires are on 1.01 and GND. Twenty counts: the glass is sitting too high or too low, so each end of it closes in turn; centre it. Counts once and then never again: the reed is not opening between passes. Raise <span class="mono">W_MAG_WALL</span> in <span class="mono">cad/wind_params.py</span> by 2 mm, which moves the magnet further from the reed, and reprint the rotor.</td></tr>
+    <tr><td><b>Free spin</b></td><td>Outdoors in a light breeze, or blow on it</td><td>It starts on its own in a breeze you can just feel (about 2 mph by estimate) and coasts for several seconds</td><td>Stiff or gritty: the bearings' grease. Wash both in solvent, add one drop of light oil, refit.</td></tr>
+    <tr><td><b>Calibration</b></td><td>Run it for 48 hours beside the Ambient station and compare the two wind lines on the dashboard</td><td>The node tracks the station through calm and breeze</td><td>It reads high or low by a steady ratio, which is expected: <span class="mono">microclimate.py cal ID --m-per-turn X</span> with X = 0.94 × station speed ÷ node speed. It re-scales the node's whole history.</td></tr>
+  </table></div>
+  <p class="sub">A printed rotor on greased bearings will not turn below about 2 mph, so it reads calm a little before the air is truly still. Mount it in the open and as high as the post allows: a post top beside the cups, a hoop house or a tree line nearby all change what it reads, which for comparing spots on the farm is the point.</p>
+</section>
+
 <section>
   <h2>Receiving and recording the data</h2>
   <div class="dia">
@@ -310,7 +524,7 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
       <h3>Software: built, waiting for hardware</h3>
       <div class="tbl"><table>
         <tr><th>Piece</th><th>State</th></tr>
-        <tr><td><b>Hermes ingest</b></td><td><span class="tag live">live</span> <span class="mono">microclimate.service</span> on port 8720. 23 tests pass. Checked end to end on Hermes with simulated nodes, which were then purged.</td></tr>
+        <tr><td><b>Hermes ingest</b></td><td><span class="tag live">live</span> <span class="mono">microclimate.service</span> on port 8720. 30 tests pass. Checked end to end on Hermes with simulated nodes, which were then purged.</td></tr>
         <tr><td><b>Metrics</b></td><td><span class="tag live">live</span> Added to Hermes' existing exporter; Prometheus on Sentinel is already scraping it.</td></tr>
         <tr><td><b>Dashboard</b></td><td><span class="tag live">live</span> "Microclimate field nodes" in Grafana's Farm folder. Empty until a node reports, so not yet seen with data.</td></tr>
         <tr><td><b>Node firmware</b></td><td>Ported to the T114 on 27 Nov. Compiles (93 KB of 796 KB). Not run on a board yet.</td></tr>
@@ -482,6 +696,8 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
     <tr><td>Light sensor board size</td><td>Adafruit does not publish the 4162's outline in its feed. The tower pocket assumes 17.8 × 16.6 mm. Measure the first one.</td></tr>
     <tr><td>Heltec shipping, DigiKey price</td><td>The T114's $17.90 was read from Heltec's store on 27 Nov. It ships from China and the store shows shipping only at checkout. DigiKey blocks automated checks, so the Hall switch's $0.90 is from search results.</td></tr>
     <tr><td>Temperature and humidity node</td><td>Drawn and sliced on 5 Dec, never printed. The CAD checks pass: no part overlaps another, the loaded lid goes up through the opening with 1.8 mm to spare all round, and a stake in the saddle clears the shield. Its lid joint, board deck, shield and carrier are the full node's, so plate 1 proves those fits for both. Two things are new and unproven: the AA holder's fit between its brackets (the pocket is 59 × 16.6 mm for a 58 × 14 mm holder with the cells standing proud; adjust <span class="mono">TH_BAT_L</span> and <span class="mono">TH_BAT_T</span> in <span class="mono">cad/thnode_params.py</span>), and the roof, a 45° cone whose flat cap bridges 13 mm inside. The hanging eye carries about 200 g on a section of 88 mm², which is a load of about 0.02 MPa across the layers: a calculation, not a pull test. Its firmware build compiles and has never run on a board.</td></tr>
+    <tr><td>Soil node</td><td>Drawn and sliced on 5 Dec, never printed, and no sensor has been in hand. The CAD checks pass: no part overlaps another and the loaded lid goes up through the opening with 3 mm to spare. Its firmware build compiles and has never run on a board. The receive side is live and was checked with simulated soil nodes, which were then purged. Unproven: the reading circuit on real hardware (the method and the 10 kΩ resistor are Irrometer's, the pin timing is ours); the 40 ohms Hermes takes off for the board's pins, a data-sheet figure worth about 1 centibar at the wet end; the rack's fit to real connectors (drawn 13.0 × 8.2 × 18.3 mm from a distributor's drawing, with slack); the diameter of the Watermark's lead, which Irrometer does not publish (the glands take 3 to 6.5 mm); and whether the thermistor you buy is really B 3950. Irrometer recommends surge diodes on long sensor leads; this node has none.</td></tr>
+    <tr><td>Wind node</td><td>Drawn and sliced on 5 Dec, never printed, and no bearing or reed switch has been in hand. The CAD checks pass: nothing overlaps, the rotor turns clear of the body and of a post in the saddle, the lid and its mast go up into the body, and the rotor with its magnet balances. Unproven: the bearing seats (10.15 mm for a 10 mm bearing; <span class="mono">W_BRG_FIT</span> in <span class="mono">cad/wind_params.py</span>), the thin mast printing straight, whether the reed closes exactly once a turn (by calculation it sees 4.7 mT as the magnet passes and 0.18 mT on the far side, against roughly 1.3 to 1.9 mT to close a 10 to 15 AT reed), the speed at which it starts to turn, and the 0.94 m per turn. The bearings are listed as stainless; that is the seller's word. Its firmware build compiles and has never run on a board, so the sleep current with the reed's interrupt armed is unmeasured.</td></tr>
     <tr><td>Gateway box</td><td>Drawn, checked in CAD and sliced, never printed. Redrawn on 29 Nov to take its power over Ethernet. Its own 50 minute fit test (plate 4) covers the board seat, the splitter cradle, the antenna bulkhead hole and the cable opening. See the <a href="gateway-box.html">Gateway Box</a> sheet.</td></tr>
     <tr><td>Node firmware</td><td>Ported to the T114 and compiles. Its packet code is the same file the server's tests check byte for byte. Never run on a board: sleep current, sensor reads, rain counting and radio range are all untested until hardware arrives.</td></tr>
     <tr><td>Gateway firmware</td><td>Compiles cleanly. Never run on a board: WiFi, the display and the hand-off to Hermes are untested until hardware arrives.</td></tr>
@@ -490,7 +706,7 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
 </section>
 
 <footer>
-  Sources: Heltec Mesh Node T114 datasheet rev 2.0, Rev. 2.0 schematic and pin map; Sensirion SHT4x datasheet v7.3; Vishay VEML7700 datasheet and application note; TI DRV5032 product page; 47 CFR 15.247; the buho29 open rain gauge notes for bucket lessons. Geometry, mass, clearances and the tip model come from the CAD in <span class="mono">~/Projects/microclimate-nodes/cad</span>; print times and filament weights from Bambu Studio 2.9 slicing the plates in <span class="mono">~/Projects/microclimate-nodes/print</span>.
+  Sources: Heltec Mesh Node T114 datasheet rev 2.0, Rev. 2.0 schematic and pin map; Sensirion SHT4x datasheet v7.3; Vishay VEML7700 datasheet and application note; TI DRV5032 product page; 47 CFR 15.247; the buho29 open rain gauge notes for bucket lessons. Soil node: Irrometer Watermark 200SS spec sheet 403 and developer page, and the conversion in Irrometer's example sketch WM_Read_Uno.ino; Oregon State Extension EM 9868 for the irrigation figures; Mississippi State Extension's Watermark installation procedure; Lapp's PG gland tables; AutomationDirect's drawing of the WAGO 221-412. Geometry, mass, clearances and the tip model come from the CAD in <span class="mono">~/Projects/microclimate-nodes/cad</span>; print times and filament weights from Bambu Studio 2.9 slicing the plates in <span class="mono">~/Projects/microclimate-nodes/print</span>.
 </footer>
 
 </div>
