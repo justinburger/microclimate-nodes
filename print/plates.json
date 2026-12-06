@@ -3,13 +3,16 @@
  "exit": 0,
  "file": "microclimate_nodes.3mf",
  "notes": [
-  "[2026-12-05 20:36:24.208736] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
-  "[2026-12-05 20:36:28.683595] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
-  "[2026-12-05 20:36:34.949918] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
-  "[2026-12-05 20:36:36.131313] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
-  "[2026-12-05 20:36:39.633904] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
-  "[2026-12-05 20:36:45.591336] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
-  "[2026-12-05 20:36:51.665530] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535)."
+  "[2026-12-05 22:14:51.660359] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-05 22:14:55.937444] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-05 22:15:01.960418] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-05 22:15:03.013367] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-05 22:15:06.423647] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-05 22:15:12.188038] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-05 22:15:17.956488] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-05 22:15:21.320412] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-05 22:15:24.435803] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-05 22:15:26.327391] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535)."
  ],
  "changed_from_stock": [
   "bottom_shell_layers",
@@ -183,6 +186,62 @@
     "th_shield.stl"
    ],
    "probe_strip_gap_mm": 8.7
+  },
+  {
+   "plate": 8,
+   "name": "Soil node",
+   "hours": 4.17,
+   "grams": 111.1,
+   "support_used": "false",
+   "objects": [
+    "soil_body.stl",
+    "soil_lid.stl",
+    "soil_plug.stl",
+    "soil_plug.stl"
+   ],
+   "expected": [
+    "soil_body.stl",
+    "soil_lid.stl",
+    "soil_plug.stl",
+    "soil_plug.stl"
+   ],
+   "probe_strip_gap_mm": 6.6
+  },
+  {
+   "plate": 9,
+   "name": "Wind node: body + lid",
+   "hours": 3.61,
+   "grams": 95.52,
+   "support_used": "false",
+   "objects": [
+    "wind_body.stl",
+    "wind_lid.stl"
+   ],
+   "expected": [
+    "wind_body.stl",
+    "wind_lid.stl"
+   ],
+   "probe_strip_gap_mm": 8.7
+  },
+  {
+   "plate": 10,
+   "name": "Wind node: rotor",
+   "hours": 1.15,
+   "grams": 21.81,
+   "support_used": "false",
+   "objects": [
+    "wind_cap.stl",
+    "wind_rotor.stl",
+    "wind_spacer.stl",
+    "wind_spacer.stl"
+   ],
+   "expected": [
+    "wind_cap.stl",
+    "wind_rotor.stl",
+    "wind_spacer.stl",
+    "wind_spacer.stl"
+   ],
+   "probe_strip_gap_mm": 51.8
   }
  ],
  "plates_as_planned": true

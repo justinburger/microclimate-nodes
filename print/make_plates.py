@@ -121,6 +121,22 @@ PLATES = [
     ("Temp + humidity node: hanging", [
         ("th_body_hang", 104, 181, 0, WIDE_BRIM), ("th_lid", 70, 70, 0, FLAT_LID), ("th_shield", 186, 68, 0, WIDE_BRIM),
         ("carrier", 205, 195, 0)]),
+    # the soil node: two Watermark sensors and a soil temperature probe. One plate is one node.
+    # (the lid sits 21 mm in from the left edge and 23 mm from the front; the body is turned so its saddle
+    #  points to the front, which keeps its brim 6 mm clear of the probe strip; the two pins blank unused glands)
+    ("Soil node", [
+        ("soil_body", 186, 155, 180, WIDE_BRIM), ("soil_lid", 78, 80, 0, FLAT_LID),
+        ("soil_plug", 228, 30, 0), ("soil_plug", 242, 30, 0)]),
+    # the wind speed node: the temperature and humidity node's pod with a hollow tower on the roof, and a
+    # three-cup rotor that turns on the tower. One node is these two plates.
+    # (body and lid sit where the temperature and humidity node's do; the lid carries a 102 mm mast)
+    ("Wind node: body + lid", [
+        ("wind_body", 94, 181, 90, WIDE_BRIM), ("wind_lid", 70, 70, 0, FLAT_LID)]),
+    # (the rotor stands on its hub, three arms and three pads, so it gets the wide brim; the cap prints on
+    #  its top; two spacers, one spare)
+    ("Wind node: rotor", [
+        ("wind_rotor", 128, 120, 0, WIDE_BRIM), ("wind_cap", 40, 40, 0), ("wind_spacer", 60, 40, 0),
+        ("wind_spacer", 74, 40, 0)]),
 ]
 
 
