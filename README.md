@@ -28,7 +28,7 @@ Each node is a printed ASA enclosure that clamps to a post and is designed to ru
 | **Costs about** | $44 | $34 | $125 with two sensors, $79 with one | $30 |
 
 > [!IMPORTANT]
-> **Status on 5 Dec 2026: designed and sliced, not yet proven on hardware.** The four nodes and the gateway box are drawn, checked in CAD and sliced into ten print plates with no supports. All four node firmware builds and the gateway firmware compile. The receive side passes its 30 tests and is installed on Hermes, waiting for a first packet. Printing of the weather node started on 29 Nov 2026: the first plate printed cleanly; the first try at plate 3 lifted a corner of the lid, and the plate was changed for it (see [Slice the plates](#slice-the-plates)). The other three nodes were added on 5 Dec 2026. No firmware has run on a board. See [What is not proven yet](#what-is-not-proven-yet).
+> **Status on 12 Dec 2026: the gateway and the first node are reporting; the rest is designed and sliced.** The gateway has been on WiFi since 9 Dec 2026. The first node, a temperature and humidity node, has reported every five minutes since the evening of 12 Dec 2026, on its battery; put outdoors that night, it settled within about 1 °F of the farm's weather stations in 45 minutes. The four nodes and the gateway box are drawn, checked in CAD and sliced into twelve print plates with no supports. All four node firmware builds and the gateway firmware compile. The receive side passes its 49 tests and runs on Hermes, where a dashboard reads it. Printing of the weather node started on 29 Nov 2026: the first plate printed cleanly; the first try at plate 3 lifted a corner of the lid, and the plate was changed for it (see [Slice the plates](#slice-the-plates)). The other three nodes were added on 5 Dec 2026. See [What is not proven yet](#what-is-not-proven-yet).
 
 ## Shared by every node
 
@@ -308,7 +308,7 @@ Pin names are the ones printed on the back of the T114.
 
 ```bash
 cd server
-python3 test_microclimate.py          # 47 tests: codec, rain bookkeeping, nodes with no rain gauge, soil nodes, wind nodes, HTTP endpoint, band survey, gateway health, read API
+python3 test_microclimate.py          # 49 tests: codec, rain bookkeeping, nodes with no rain gauge, soil nodes, wind nodes, HTTP endpoint, band survey, gateway health, read API, naming
 python3 microclimate.py serve         # HTTP ingest on port 8720
 python3 microclimate.py status        # one line per node: last reading, rain today, battery, signal
 python3 microclimate.py simulate      # post fake packets from test nodes to a running server
@@ -319,6 +319,8 @@ python3 microclimate.py gateways      # each gateway: last check-in, WiFi signal
 Other commands name a node, set its calibration, and purge test data; `python3 microclimate.py --help` lists them. One of the tests compiles the firmware's C header and checks that it builds the same bytes as the Python decoder.
 
 To show the readings somewhere else, ask the running service: `GET /api/sensors?hours=24` answers with every node's newest reading, its readings over those hours averaged into even steps (five minutes for a day, longer for a month), the gateways, and, where the farm's weather station database is on the same machine, the stations' temperature and humidity for comparison. It is read-only, needs no token and opens its own read-only connection, so a dashboard polling it never holds up a gateway. Values are in degrees C, % RH, volts, dBm, lux, mm, kPa and m/s.
+
+The same dashboard can name a node: `POST /api/nodes/<id>` with `{"name": ..., "zone": ...}` does what `microclimate.py name ID NAME --zone ZONE` does, for a node that has already reported. A node always keeps its four-character id; the name and the zone are labels kept on the server, so they show the same in `status`, in the metrics and on the dashboard, and can be changed at any time without touching the node. The call is taken only from the addresses listed in `MICROCLIMATE_ADMIN_HOSTS` (this machine alone unless set), so only the dashboard's own server can rename a node.
 
 **Gateway health.** Every minute the gateway reports its own WiFi signal, how often it has lost WiFi, how many posts failed and how many packets are waiting. `gateways` lists that. `gateway gw1 --push-url URL` also passes each report to a monitor such as an Uptime Kuma push monitor: up or down, a line of text, and the signal as the charted number (78 means -78 dBm). The gateway is reported down when its signal has been -85 dBm or worse for three reports running, and up again after three at -80 or better; the monitor's own timeout covers a gateway that stops checking in.
 
@@ -402,8 +404,8 @@ The exact items, sellers and links are in the build guide.
 | Item | Where it stands |
 |---|---|
 | The prints | Printing started on 29 Nov 2026. Plate 3 warped on its first try and was laid out again; the new layout has not been printed yet. The fit test covers the tight fits. |
-| Firmware on hardware | The gateway firmware has run on its board since 9 Dec 2026: it joins WiFi and the server logs its status post every minute. The temperature and humidity build first ran on a T114 on 11 Dec 2026 with no sensor wired: it starts, its radio answers, and the server accepted every packet through the gateway across a bench. Sensors, sleep current and radio range are unmeasured, and the other three node builds have not run on a board. |
-| Running the T114 from two AAs | The cells give about 2.7 to 3.3 V through the diode, below the 3.0 to 4.2 V the battery socket is rated for. Expected to work, not measured. |
+| Firmware on hardware | The gateway firmware has run on its board since 9 Dec 2026: it joins WiFi and the server logs its status post every minute. The temperature and humidity build first ran on a T114 on 11 Dec 2026 with no sensor wired: it starts, its radio answers, and the server accepted every packet through the gateway across a bench. On 12 Dec 2026 its SHT41 was wired and it went onto its battery: it has reported temperature and humidity every five minutes since, the server heard every report in the first hour, and outdoors that night (calm, 38 °F) it read within about 1 °F of the farm's weather stations. Sleep current and radio range are unmeasured, and the other three node builds have not run on a board. |
+| Running the T114 from two AAs | The cells give about 2.7 to 3.3 V through the diode, below the 3.0 to 4.2 V the battery socket is rated for. The first node ran its first evening at 2.75 to 2.80 V at the plug with no restart. The week-long test has not been run. |
 | Tip volume | 2.95 mL per tip comes from a static balance model. Expect within about 25%, then calibrate each node. |
 | Board deck in the lid | Drawn from Heltec's dimension drawing and photos. The fit test proves it once a board is in hand. |
 | Radiation shield accuracy | Unmeasured. Passive shields typically read 1 to 2 °C high in calm full sun. |
