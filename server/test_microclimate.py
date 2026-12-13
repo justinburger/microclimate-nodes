@@ -12,10 +12,12 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
-from http.server import ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import microclimate as mc
 
@@ -427,6 +429,73 @@ class Http(unittest.TestCase):
         self.assertEqual(self.post(None, raw=b"[1,2]")[0], 400)
         self.assertEqual(self.ing.db.execute("SELECT COUNT(*) FROM gateways").fetchone()[0], 0)
 
+    def get(self, path):
+        try:
+            with urllib.request.urlopen(self.url + path, timeout=5) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
+
+    def test_api_sensors(self):
+        now = int(mc.time.time())
+        th = mc.F_SHT_OK | mc.F_NO_RAIN
+        with self.ing.lock:
+            for i, (age, t_raw) in enumerate(((7300, 24000), (7000, 24200), (400, 26000), (100, 26400))):
+                mc.ingest_packet(self.ing.db, pkt(node=0x2222, seq=i, flags=th, t_raw=t_raw), KEY, now - age, "gw1", -90.0 - i, 8.0)
+            mc.ingest_packet(self.ing.db, pkt(node=mc.TEST_LO + 1, seq=0), KEY, now - 50, "gw1", -70.0, 9.0)
+            self.ing.db.commit()
+        self.post({"gw": "gw1", "up": 60, "wifi": -61, "rxn": 5, "rx": []})
+        mc.cmd_set(self.ing.db, 0x2222, {"name": "Hoop 1", "zone": "greenhouse"})
+        code, d = self.get("/api/sensors?hours=6")
+        self.assertEqual((code, d["ok"], d["hours"], d["step_s"]), (200, True, 6.0, 300))
+        self.assertEqual([n["id"] for n in d["nodes"]], ["2222"])                 # the test node is left out
+        n = d["nodes"][0]
+        self.assertEqual((n["name"], n["zone"], n["kind"], n["rain_gauge"], n["heard"], n["power_ups"]), ("Hoop 1", "greenhouse", "air", False, 4, 1))
+        self.assertAlmostEqual(n["temp_c"], mc.sht_temp_c(26400), places=2)
+        self.assertAlmostEqual(n["dew_c"], mc.dew_point_c(mc.sht_temp_c(26400), mc.sht_rh(40000)), places=2)
+        s = n["series"]
+        self.assertEqual(len(s["t"]), len(s["temp_c"]))
+        self.assertTrue(3 <= len(s["t"]) <= 4 and s["t"] == sorted(s["t"]) and all(t % 300 == 0 for t in s["t"]))
+        self.assertAlmostEqual(s["temp_c"][-1], mc.sht_temp_c(26400), places=2)
+        self.assertNotIn("rain_mm", s)                                            # no rain gauge: no rain series
+        self.assertNotIn("lux", s)
+        self.assertEqual([(g["gw"], g["wifi_rssi"]) for g in d["gateways"]], [("gw1", -61)])
+        self.assertTrue(d["gateways"][0]["age_s"] <= 5)
+        self.assertEqual(d["reference"], [])                                      # no weather station database on this machine
+        code, d = self.get("/api/sensors?hours=1")
+        self.assertEqual(len(d["nodes"][0]["series"]["t"]), 2)                    # only the last hour's two readings
+        code, d = self.get("/api/sensors?hours=6&test=1")
+        self.assertEqual(sorted(n["id"] for n in d["nodes"]), ["2222", "FF01"])
+        code, d = self.get("/api/sensors?hours=100000")
+        self.assertEqual((d["hours"], d["step_s"] % 300), (mc.API_MAX_HOURS, 0))  # a silly span is cut to the limit
+        self.assertEqual(self.get("/api/sensors?hours=soon")[0], 400)
+        self.assertEqual(self.get("/api/other")[0], 404)
+        self.assertEqual(self.get("/health?x=1")[0], 200)
+
+    def test_api_sensors_adds_the_weather_stations(self):
+        now = int(mc.time.time())
+        wdb = os.path.join(self.dir, "weather.db")
+        c = mc.sqlite3.connect(wdb)
+        c.executescript("""
+            CREATE TABLE stations(mac TEXT PRIMARY KEY, name TEXT, has_tempf INTEGER NOT NULL DEFAULT 0, retired INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE observations(mac TEXT NOT NULL, ts_utc INTEGER NOT NULL, tempf REAL, humidity REAL, windspeedmph REAL, windgustmph REAL);
+            INSERT INTO stations VALUES ('aa', 'Market Garden', 1, 0), ('bb', 'Old one', 1, 1), ('cc', 'Indoor only', 0, 0);
+        """)
+        c.executemany("INSERT INTO observations VALUES ('aa', ?, ?, ?, ?, ?)",
+                      [(now - 900, 41.0, 90.0, 2.0, 5.0), (now - 600, 50.0, 80.0, 4.0, 9.0), (now - 90000, 70.0, 10.0, 0.0, 0.0)])
+        c.execute("INSERT INTO observations VALUES ('bb', ?, 60.0, 50.0, 0.0, 0.0)", (now - 600,))
+        c.commit()
+        c.close()
+        d = mc.api_sensors(self.ing.db_path, 6, weather_db=wdb)
+        self.assertEqual([r["name"] for r in d["reference"]], ["Market Garden"])  # not the retired one, not the indoor one
+        r = d["reference"][0]
+        self.assertEqual(len(r["t"]), 2)                                          # the reading from yesterday is outside the six hours
+        self.assertAlmostEqual(r["temp_c"][0], 5.0)
+        self.assertAlmostEqual(r["temp_c"][1], 10.0)
+        self.assertEqual(r["rh"], [90.0, 80.0])
+        self.assertAlmostEqual(r["gust_ms"][1], 9.0 / mc.MPH, places=3)
+        self.assertEqual(mc.api_sensors(self.ing.db_path, 6, weather_db=os.path.join(self.dir, "none.db"))["reference"], [])
+
     def test_simulate_helper(self):
         ans = mc.simulate(self.url + "/ingest", "tok-0123456789abcdefghij", KEY, nodes=2, count=3, rain=True)
         self.assertEqual(sum(a["stored"] for a in ans), 6)
@@ -456,6 +525,237 @@ class Http(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         self.assertTrue(all(r["rain_gauge"] is False and r["rain_total_mm"] is None and r["lux"] is None for r in rows))
         self.assertTrue(all(r["temp_c"] is not None for r in rows))
+
+
+def survey_result(gw="gw1", loud_at=None, loud=-70, busy=0, own_hits=0, other_hits=0, control_hits=0, mesh=(), peak_add=3):
+    """What a gateway posts after a band survey: 104 steps of 250 kHz from 902.125 MHz, background -100 dBm."""
+    usual, peak, busy_l = [-100] * 104, [-96] * 104, [0] * 104
+    if loud_at is not None:
+        i = round((loud_at - 902.125) / 0.25)
+        peak[i], busy_l[i] = loud, busy
+    cad = [{"name": "this channel", "mhz": 918.0, "bw": 500, "sf": sf, "tries": 100, "sure": 0,
+            "hits": own_hits if sf == 9 else (other_hits if sf == 12 else 0)} for sf in range(7, 13)]
+    cad += [{"name": "control", "mhz": f, "bw": 500, "sf": 9, "tries": 100, "hits": control_hits, "sure": 0} for f in (910.0, 924.0)]
+    cad.append({"name": "Meshtastic LongFast", "mhz": 906.875, "bw": 250, "sf": 11, "tries": 100, "hits": 0, "sure": 0})
+    res = {"gw": gw, "minutes": 3.0, "took_s": 184, "own": {"mhz": 918.0, "bw": 500, "sf": 9},
+           "sweep": {"f0": 902.125, "step": 0.25, "bw": 250, "quiet": -100, "busy_db": 10, "passes": 8, "looks": 1990,
+                     "usual": usual, "peak": peak, "busy": busy_l},
+           "cad": cad,
+           "listen": {"name": "Meshtastic LongFast", "mhz": 906.875, "bw": 250, "sf": 11, "s": 63, "ok": len(mesh), "crc": 0,
+                      "from": [{"id": m, "n": 1, "rssi": -101} for m in mesh]}}
+    if peak_add is not None:
+        res["cad_peak_add"] = peak_add
+    return res
+
+
+class Survey(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.ing = mc.Ingest(mc.open_db(os.path.join(self.dir, "t.db")), KEY, "tok-0123456789abcdefghij")
+        self.srv = ThreadingHTTPServer(("127.0.0.1", 0), mc.make_handler(self.ing))
+        self.url = f"http://127.0.0.1:{self.srv.server_address[1]}"
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+        self.ing.db.close()
+        shutil.rmtree(self.dir)
+
+    def post(self, path, body, token="tok-0123456789abcdefghij"):
+        req = urllib.request.Request(self.url + path, data=json.dumps(body).encode(), headers={"Authorization": f"Bearer {token}"})
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
+
+    def row(self, sid):
+        return self.ing.db.execute("SELECT * FROM surveys WHERE id=?", (sid,)).fetchone()
+
+    def test_request_goes_to_the_right_gateway_once(self):
+        sid = mc.survey_request(self.ing.db, "gw1", 5)
+        beat = {"gw": "gw2", "up": 1, "wifi": -60, "rxn": 0, "rx": []}
+        self.assertNotIn("survey", self.post("/ingest", beat)[1])              # another gateway is not told
+        beat["gw"] = "gw1"
+        self.assertEqual(self.post("/ingest", beat)[1].get("survey"), 5.0)     # this one is
+        self.assertNotIn("survey", self.post("/ingest", beat)[1])              # and only once
+        self.assertIn("result not back yet", mc.survey_report(self.row(sid)))
+
+    def test_a_stale_request_is_not_sent(self):
+        import time as _t
+        mc.survey_request(self.ing.db, "gw1", 3, now=_t.time() - mc.SURVEY_ASK_S - 5)
+        self.assertNotIn("survey", self.ing.handle({"gw": "gw1", "rx": []}, "1.2.3.4"))
+
+    def test_minutes_are_kept_within_bounds(self):
+        self.assertEqual(self.row(mc.survey_request(self.ing.db, "gw1", 0))["minutes"], 0.5)
+        self.assertEqual(self.row(mc.survey_request(self.ing.db, "gw1", 999))["minutes"], 60.0)
+
+    def test_result_lands_on_its_request_and_needs_the_token(self):
+        sid = mc.survey_request(self.ing.db, "gw1", 3)
+        self.post("/ingest", {"gw": "gw1", "rx": []})
+        self.assertEqual(self.post("/survey", survey_result(), token="wrong")[0], 401)
+        code, ans = self.post("/survey", survey_result())
+        self.assertEqual((code, ans["id"]), (200, sid))
+        self.assertIsNotNone(self.row(sid)["received"])
+        # a survey started at the gateway itself (over USB) has no request: it gets its own row
+        code, ans = self.post("/survey", survey_result())
+        self.assertEqual((code, ans["id"]), (200, sid + 1))
+        self.assertEqual(self.ing.db.execute("SELECT COUNT(*) FROM surveys").fetchone()[0], 2)
+
+    def report(self, **kw):
+        sid = self.ing.survey_result(survey_result(**kw))["id"]
+        return mc.survey_report(self.row(sid))
+
+    def test_report_of_a_clear_band(self):
+        text = self.report()
+        self.assertIn("918.000 MHz, 500 kHz wide (917.75 to 918.25), SF9", text)
+        self.assertIn("CLEAR", text)
+        self.assertIn("917-918", text)
+        self.assertEqual(sum("<- this network" in ln for ln in text.splitlines()), 2)   # the channel straddles two 1 MHz rows
+        self.assertIn("LoRa detection: 0 detections in 100 looks with these exact settings, 0 detections in 600 looks over every "
+                      "spreading factor here; control channels: 0 detections in 200 looks", text)
+        self.assertIn("Meshtastic LongFast       906.875 MHz 250 kHz SF11: 0 detections in 100 looks", text)
+        self.assertNotIn("control                ", text)                                # controls are not listed as another system
+        self.assertIn("Listened on Meshtastic LongFast (906.875 MHz) for 63 s: 0 packets.", text)
+
+    def test_report_verdicts_from_signal_strength(self):
+        self.assertIn("BUSY", self.report(loud_at=918.125, loud=-60, busy=80))           # loud and 8% of the time
+        self.assertIn("MOSTLY QUIET", self.report(loud_at=917.875, loud=-84, busy=2))    # 16 dB over, seldom
+        self.assertIn("CLEAR", self.report(loud_at=910.125, loud=-60, busy=300))         # loud, but not on this channel
+
+    def test_report_verdicts_from_lora_detection(self):
+        self.assertIn("IN USE", self.report(own_hits=12))                                # 12 in 100 here, none on the controls
+        self.assertIn("LORA-LIKE BURSTS: about 1 look in 100 here, and the control channels showed none", self.report(other_hits=6))
+        self.assertIn("showed far fewer", self.report(other_hits=30, control_hits=1))    # 5% here against 1% on the controls
+        # the detector tripping just as often where nobody is means nothing: fall back on signal strength
+        noisy = self.report(own_hits=12, control_hits=10)
+        self.assertNotIn("IN USE", noisy)
+        self.assertNotIn("BURSTS", noisy)
+        self.assertIn("CLEAR", noisy)
+        self.assertIn("CLEAR", self.report(other_hits=3))                                # three trips in 600 looks is too few to call
+
+    def test_report_of_a_survey_from_before_the_threshold_was_raised(self):
+        text = self.report(own_hits=26, other_hits=20, peak_add=None)
+        self.assertIn("LoRa detection: not usable in this survey", text)
+        self.assertNotIn("IN USE", text)
+        self.assertNotIn("Other LoRa systems", text)
+        self.assertIn("Listened on Meshtastic LongFast", text)
+
+    def test_report_ranks_channels_and_lists_meshtastic_senders(self):
+        text = self.report(loud_at=918.125, loud=-60, busy=80, mesh=("a1b2c3d4", "0badcafe"))
+        self.assertIn("This one ranks 102 of 103", text)                                  # the loud step spoils two places: this one and the next up
+        self.assertIn("2 packets from 2 senders: !a1b2c3d4 (-101 dBm, 1), !0badcafe (-101 dBm, 1)", text)
+        self.assertIn("Quietest places by signal strength for a channel this wide: 902.250 MHz", self.report())
+
+    def test_command_line(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mc.cmd_survey(self.ing.db, "show", "gw1", 3.0, None, False)
+            mc.cmd_survey(self.ing.db, "request", "gw1", 2.0, None, False)
+            mc.cmd_survey(self.ing.db, "show", "gw1", 3.0, None, False)
+            self.ing.handle({"gw": "gw1", "rx": []}, "1.2.3.4")
+            self.ing.survey_result(survey_result())
+            mc.cmd_survey(self.ing.db, "show", "gw1", 3.0, None, False)
+            mc.cmd_survey(self.ing.db, "list", "gw1", 3.0, None, False)
+        text = out.getvalue()
+        self.assertIn("no survey yet", text)
+        self.assertIn("Asked gw1 for a 2.0 minute survey (number 1)", text)
+        self.assertIn("waiting for the gateway's next check-in", text)
+        self.assertIn("Survey 1 by gw1", text)
+        self.assertIn("done", text)
+
+
+class GatewayHealth(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.ing = mc.Ingest(mc.open_db(os.path.join(self.dir, "t.db")), KEY, "tok-0123456789abcdefghij")
+        self.got = []
+        got = self.got
+
+        class Monitor(BaseHTTPRequestHandler):            # stands in for Uptime Kuma's push address
+            def do_GET(self):
+                got.append(urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query))
+                self.send_response(200)
+                self.send_header("Content-Length", "2")
+                self.end_headers()
+                self.wfile.write(b"ok")
+
+            def log_message(self, *a):
+                pass
+
+        self.mon = ThreadingHTTPServer(("127.0.0.1", 0), Monitor)
+        threading.Thread(target=self.mon.serve_forever, daemon=True).start()
+        self.push_url = f"http://127.0.0.1:{self.mon.server_address[1]}/api/push/abc"
+
+    def tearDown(self):
+        self.mon.shutdown()
+        self.mon.server_close()
+        self.ing.db.close()
+        shutil.rmtree(self.dir)
+
+    def beat(self, wifi, **more):
+        return self.ing.handle({"gw": "gw1", "up": 600, "wifi": wifi, "rxn": 0, "drops": 1, "fail": 2, "q": 0, "rx": [], **more}, "10.0.0.9")
+
+    def pushes(self, n):
+        deadline = time.time() + 3
+        while len(self.got) < n and time.time() < deadline:
+            time.sleep(0.02)
+        return self.got
+
+    def test_signal_must_stay_bad_before_it_is_called_weak_and_good_before_it_is_fine(self):
+        weak, run = False, 0
+        seen = []
+        for rssi in (-70, -86, -86, -70, -86, -86, -85, -84, -81, -80, -80, -79, -90):
+            weak, run = mc.wifi_step(weak, run, rssi)
+            seen.append(weak)
+        #                 -70    -86    -86    -70    -86    -86    -85   -84   -81   -80   -80   -79    -90
+        self.assertEqual(seen, [False, False, False, False, False, False, True, True, True, True, True, False, False])
+        self.assertEqual(mc.wifi_step(True, 2, None), (True, 0))                 # a post with no signal figure changes nothing
+
+    def test_post_is_stored_and_listed(self):
+        self.beat(-71)
+        g = self.ing.db.execute("SELECT * FROM gateways").fetchone()
+        self.assertEqual((g["wifi_rssi"], g["wifi_drops"], g["post_fails"], g["queued"], g["wifi_weak"]), (-71, 1, 2, 0, 0))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mc.cmd_gateways(self.ing.db)
+            mc.cmd_status(self.ing.db)
+        self.assertIn("gw1", out.getvalue())
+        self.assertIn("WiFi -71 dBm", out.getvalue())
+        self.assertEqual(self.got, [])                                           # no push URL set: nothing is sent anywhere
+
+    def test_each_post_is_passed_to_the_monitor(self):
+        self.beat(-71)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mc.cmd_gateway(self.ing.db, "gw1", self.push_url)
+            mc.cmd_gateway(self.ing.db, "nobody", self.push_url)
+        self.assertIn("push URL set", out.getvalue())
+        self.assertIn("no gateway called nobody", out.getvalue())
+        self.beat(-78)
+        q = self.pushes(1)[0]
+        self.assertEqual((q["status"], q["ping"]), (["up"], ["78"]))
+        self.assertEqual(q["msg"], ["WiFi -78 dBm, up 10m, 1 WiFi drops and 2 failed posts since power-up"])
+
+    def test_weak_signal_is_reported_down_then_up_again(self):
+        self.beat(-70)
+        self.ing.db.execute("UPDATE gateways SET push_url=?", (self.push_url,))
+        self.ing.db.commit()
+        for rssi in (-88, -88, -88, -79, -79, -79):
+            self.beat(rssi)
+            self.pushes(len(self.got) + 1)
+        states = [q["status"][0] for q in self.pushes(6)]
+        self.assertEqual(states, ["up", "up", "down", "down", "down", "up"])
+        self.assertIn("(weak: -85 or worse)", self.got[2]["msg"][0])
+        self.assertEqual(self.got[2]["ping"], ["88"])
+
+    def test_a_monitor_that_is_away_does_not_disturb_the_ingest(self):
+        self.beat(-70)
+        self.ing.db.execute("UPDATE gateways SET push_url='http://127.0.0.1:9/api/push/x'")
+        self.ing.db.commit()
+        self.assertTrue(self.beat(-70)["ok"])
+        self.assertFalse(mc.status_push("http://127.0.0.1:9/api/push/x", True, "x", -70, timeout=0.5))
 
 
 if __name__ == "__main__":

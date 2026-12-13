@@ -12,6 +12,10 @@
                      --th makes them temperature and humidity nodes (no rain gauge, no light),
                      --soil makes them soil nodes, --wind makes them wind nodes
   purge-test         delete everything that came from test nodes
+  gateways           list the gateways: last check-in, WiFi signal, WiFi drops, failed posts
+  gateway GW         --push-url URL: also report this gateway's health to a monitor (an Uptime Kuma push URL)
+  survey             band survey by a gateway: `survey request [--minutes 3] [--wait]` asks for one,
+                     `survey` or `survey show [--id N]` prints the latest, `survey list` lists them
   selftest           codec checks
 
 Storage: ~/.hermes/data/microclimate.db. Secrets: ~/.hermes/secrets/microclimate.json.
@@ -29,6 +33,23 @@ the rotor's turns and the most turns in any 3 seconds since its last packet. The
 turns and become speeds on read: metres of wind per turn is a calibration figure of the node.
 
 The packet layout is defined in firmware/common/fieldnode_packet.h. Change both together.
+
+Gateway health. Every status post carries the gateway's WiFi signal, how often it has lost WiFi and
+how many posts failed since it powered up. With a push URL set (`gateway gw1 --push-url ...`) each
+post is passed on to that monitor: up or down, a line of text, and the signal as the number the
+monitor charts (78 means -78 dBm). It is reported DOWN when the signal has been weak for three posts
+running, and up again after three good ones; the monitor's own timeout covers a gateway that stops
+checking in.
+
+Band survey. A gateway has one radio, so it can look at the rest of the 902 to 928 MHz band only
+by not listening for nodes meanwhile. `survey request` leaves a note in the database; the gateway
+is told in the answer to its next status post (within a minute), surveys, and posts the result to
+/survey. NODES ARE NOT HEARD WHILE A SURVEY RUNS, so with nodes in the field keep it short.
+
+Reading it from elsewhere. GET /api/sensors?hours=24 answers with every node's newest reading, its
+readings over those hours averaged into even steps, the gateways, and, where the farm's weather
+station database is on the same machine, the stations' temperature and humidity over the same hours
+for comparison. It needs no token and changes nothing: it is meant for a dashboard on the same network.
 """
 from __future__ import annotations
 
@@ -40,9 +61,11 @@ import os
 import random
 import secrets
 import sqlite3
+import statistics
 import sys
 import threading
 import time
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -50,6 +73,9 @@ HOME = os.path.expanduser("~")
 DB_PATH = os.environ.get("MICROCLIMATE_DB", f"{HOME}/.hermes/data/microclimate.db")
 SECRETS_PATH = os.environ.get("MICROCLIMATE_SECRETS", f"{HOME}/.hermes/secrets/microclimate.json")
 PORT = int(os.environ.get("MICROCLIMATE_PORT", "8720"))
+WEATHER_DB = os.environ.get("MICROCLIMATE_WEATHER_DB", f"{HOME}/.hermes/data/weather_station.db")   # optional, for /api/sensors
+API_MAX_HOURS = 24 * 31              # the longest stretch /api/sensors will answer for
+API_POINTS = 360                     # and about how many steps it cuts that stretch into
 
 VERSION = 0xA1
 PACKET_LEN = 22
@@ -65,6 +91,8 @@ MPH = 2.236936                        # miles an hour in one metre a second
 ALS_GAIN = (0.125, 0.25, 1.0, 2.0)
 ALS_IT_MS = (25, 50, 100, 200, 400, 800)
 MASK64 = (1 << 64) - 1
+SURVEY_ASK_S = 3600                   # a survey request not picked up within this long is dropped
+WIFI_WEAK_DBM, WIFI_OK_DBM, WIFI_RUN = -85, -80, 3   # a gateway's WiFi is called weak after 3 posts at -85 dBm or worse, fine again after 3 at -80 or better
 
 
 # ------------------------------------------------------------------ codec ----
@@ -241,9 +269,15 @@ CREATE INDEX IF NOT EXISTS readings_node_ts ON readings (node, ts);
 CREATE INDEX IF NOT EXISTS readings_ts ON readings (ts);
 CREATE TABLE IF NOT EXISTS gateways (
   gw TEXT PRIMARY KEY, first_seen INTEGER, last_seen INTEGER, ip TEXT,
-  uptime_s INTEGER, wifi_rssi INTEGER, rx_total INTEGER, posts INTEGER NOT NULL DEFAULT 0
+  uptime_s INTEGER, wifi_rssi INTEGER, rx_total INTEGER, posts INTEGER NOT NULL DEFAULT 0,
+  wifi_drops INTEGER, post_fails INTEGER, queued INTEGER,
+  wifi_weak INTEGER NOT NULL DEFAULT 0, wifi_run INTEGER NOT NULL DEFAULT 0, push_url TEXT
 );
 CREATE TABLE IF NOT EXISTS rejects (id INTEGER PRIMARY KEY, ts INTEGER, gw TEXT, reason TEXT, hex TEXT);
+CREATE TABLE IF NOT EXISTS surveys (
+  id INTEGER PRIMARY KEY, gw TEXT NOT NULL, requested INTEGER, minutes REAL,
+  sent INTEGER, received INTEGER, result TEXT
+);
 """
 
 SOIL_COLUMNS = ("soil_temp_c", "soil1_kpa", "soil2_kpa")     # added 2026-12-05 for the soil node
@@ -277,7 +311,7 @@ def open_db(path=None):
 
 
 def upgrade_db(db):
-    """Bring a database made by an earlier version up to date: add the soil and wind columns and renew the view."""
+    """Bring a database made by an earlier version up to date: add the soil, wind and gateway health columns and renew the view."""
     have = {r[1] for r in db.execute("PRAGMA table_info(readings)")}
     for col in SOIL_COLUMNS:
         if col not in have:
@@ -287,6 +321,11 @@ def upgrade_db(db):
             db.execute(f"ALTER TABLE readings ADD COLUMN {col} INTEGER")
     if "wind_m_per_turn" not in {r[1] for r in db.execute("PRAGMA table_info(nodes)")}:
         db.execute(f"ALTER TABLE nodes ADD COLUMN wind_m_per_turn REAL NOT NULL DEFAULT {WIND_M_PER_TURN}")
+    have = {r[1] for r in db.execute("PRAGMA table_info(gateways)")}             # gateway health, added 2026-12-09
+    for col, kind in (("wifi_drops", "INTEGER"), ("post_fails", "INTEGER"), ("queued", "INTEGER"),
+                      ("wifi_weak", "INTEGER NOT NULL DEFAULT 0"), ("wifi_run", "INTEGER NOT NULL DEFAULT 0"), ("push_url", "TEXT")):
+        if col not in have:
+            db.execute(f"ALTER TABLE gateways ADD COLUMN {col} {kind}")
     row = db.execute("SELECT sql FROM sqlite_master WHERE type='view' AND name='v_readings'").fetchone()
     if row is None or "soil1_kpa" not in row[0] or "gust_ms" not in row[0]:
         db.executescript("BEGIN; DROP VIEW IF EXISTS v_readings; " + VIEW.strip() + "; COMMIT;")
@@ -388,10 +427,49 @@ def init_secrets(path=None):
     return True
 
 
+# ---------------------------------------------------------- gateway health ----
+def wifi_step(weak: bool, run: int, rssi):
+    """One status post's worth of judging a gateway's WiFi: (weak?, posts so far that argue for changing that).
+
+    The signal has to sit on the other side of the line for WIFI_RUN posts running before the word
+    changes, and the two lines are 5 dB apart, so a signal hovering at one of them does not flap.
+    """
+    if not isinstance(rssi, (int, float)):
+        return weak, 0
+    against = rssi >= WIFI_OK_DBM if weak else rssi <= WIFI_WEAK_DBM
+    run = run + 1 if against else 0
+    return (not weak, 0) if run >= WIFI_RUN else (weak, run)
+
+
+def gateway_line(body: dict, weak: bool) -> str:
+    rssi, up = body.get("wifi"), body.get("up")
+    text = f"WiFi {rssi} dBm" if isinstance(rssi, (int, float)) else "WiFi signal not reported"
+    if weak:
+        text += f" (weak: {WIFI_WEAK_DBM} or worse)"
+    if isinstance(up, (int, float)):
+        text += f", up {fmt_age(up)}"
+    if body.get("drops") is not None:
+        text += f", {body['drops']} WiFi drops and {body.get('fail', 0)} failed posts since power-up"
+    return text
+
+
+def status_push(url: str, up: bool, msg: str, rssi=None, timeout=4.0) -> bool:
+    """Tell a monitor (an Uptime Kuma push URL) how a gateway is. The signal goes as the charted number: 78 for -78 dBm."""
+    q = {"status": "up" if up else "down", "msg": msg}
+    if isinstance(rssi, (int, float)):
+        q["ping"] = int(round(-rssi))
+    try:
+        with urllib.request.urlopen(url.split("?")[0] + "?" + urllib.parse.urlencode(q), timeout=timeout) as r:
+            return r.status == 200
+    except Exception:  # noqa: BLE001  the monitor being away must never disturb the ingest
+        return False
+
+
 # ------------------------------------------------------------------ server ----
 class Ingest:
     def __init__(self, db, key, token):
         self.db, self.key, self.token, self.lock = db, key, token, threading.Lock()
+        self.db_path = db.execute("PRAGMA database_list").fetchone()[2]      # readers open their own connection to it
 
     def handle(self, body: dict, ip: str, now=None) -> dict:
         now = int(now or time.time())
@@ -407,12 +485,44 @@ class Ingest:
                     res = "reject:format"
                 counts["rejected" if res.startswith("reject") else res] += 1
             self.db.execute(
-                "INSERT INTO gateways (gw, first_seen, last_seen, ip, uptime_s, wifi_rssi, rx_total, posts) "
-                "VALUES (?,?,?,?,?,?,?,1) ON CONFLICT(gw) DO UPDATE SET last_seen=excluded.last_seen, ip=excluded.ip, "
-                "uptime_s=excluded.uptime_s, wifi_rssi=excluded.wifi_rssi, rx_total=excluded.rx_total, posts=posts+1",
-                (gw, now, now, ip, body.get("up"), body.get("wifi"), body.get("rxn")))
+                "INSERT INTO gateways (gw, first_seen, last_seen, ip, uptime_s, wifi_rssi, rx_total, posts, wifi_drops, post_fails, queued) "
+                "VALUES (?,?,?,?,?,?,?,1,?,?,?) ON CONFLICT(gw) DO UPDATE SET last_seen=excluded.last_seen, ip=excluded.ip, "
+                "uptime_s=excluded.uptime_s, wifi_rssi=excluded.wifi_rssi, rx_total=excluded.rx_total, posts=posts+1, "
+                "wifi_drops=excluded.wifi_drops, post_fails=excluded.post_fails, queued=excluded.queued",
+                (gw, now, now, ip, body.get("up"), body.get("wifi"), body.get("rxn"), body.get("drops"), body.get("fail"), body.get("q")))
+            g = self.db.execute("SELECT wifi_weak, wifi_run, push_url FROM gateways WHERE gw=?", (gw,)).fetchone()
+            weak, run = wifi_step(bool(g["wifi_weak"]), g["wifi_run"], body.get("wifi"))
+            self.db.execute("UPDATE gateways SET wifi_weak=?, wifi_run=? WHERE gw=?", (int(weak), run, gw))
+            if g["push_url"]:                 # tell the monitor, without making the gateway wait for it
+                threading.Thread(target=status_push, args=(g["push_url"], not weak, gateway_line(body, weak), body.get("wifi")),
+                                 daemon=True).start()
+            # a band survey someone asked for in the last hour goes out with this answer, once
+            ask = self.db.execute("SELECT id, minutes FROM surveys WHERE gw=? AND sent IS NULL AND requested > ? ORDER BY id LIMIT 1",
+                                  (gw, now - SURVEY_ASK_S)).fetchone()
+            if ask is not None:
+                self.db.execute("UPDATE surveys SET sent=? WHERE id=?", (now, ask["id"]))
             self.db.commit()
-        return {"ok": True, **counts}
+        reply = {"ok": True, **counts}
+        if ask is not None:
+            reply["survey"] = ask["minutes"]
+        return reply
+
+    def survey_result(self, body: dict, now=None) -> dict:
+        """Store what a gateway found. It lands on the request it answers, or on a new row if the survey was started at the gateway."""
+        now = int(now or time.time())
+        gw = str(body.get("gw", "?"))[:32]
+        text = json.dumps(body, separators=(",", ":"))
+        with self.lock:
+            row = self.db.execute("SELECT id FROM surveys WHERE gw=? AND sent IS NOT NULL AND received IS NULL ORDER BY id DESC LIMIT 1",
+                                  (gw,)).fetchone()
+            if row is None:
+                sid = self.db.execute("INSERT INTO surveys (gw, requested, minutes, sent, received, result) VALUES (?,?,?,?,?,?)",
+                                      (gw, now, body.get("minutes"), now, now, text)).lastrowid
+            else:
+                sid = row["id"]
+                self.db.execute("UPDATE surveys SET received=?, result=? WHERE id=?", (now, text, sid))
+            self.db.commit()
+        return {"ok": True, "id": sid}
 
     def health(self, now=None) -> dict:
         now = int(now or time.time())
@@ -437,12 +547,22 @@ def make_handler(ing: Ingest):
             self.wfile.write(data)
 
         def do_GET(self):
-            if self.path == "/health":
+            url = urllib.parse.urlsplit(self.path)
+            if url.path == "/health":
                 return self._send(200, ing.health())
+            if url.path == "/api/sensors":
+                q = urllib.parse.parse_qs(url.query)
+                try:
+                    hours = float(q.get("hours", ["24"])[0])
+                    if not hours == hours or hours <= 0:
+                        raise ValueError
+                except ValueError:
+                    return self._send(400, {"ok": False, "error": "hours"})
+                return self._send(200, api_sensors(ing.db_path, hours, include_test=q.get("test", ["0"])[0] == "1"))
             self._send(404, {"ok": False})
 
         def do_POST(self):
-            if self.path != "/ingest":
+            if self.path not in ("/ingest", "/survey"):
                 return self._send(404, {"ok": False})
             auth = self.headers.get("Authorization", "")
             if not hmac.compare_digest(auth.encode(), f"Bearer {ing.token}".encode()):
@@ -456,12 +576,81 @@ def make_handler(ing: Ingest):
                     raise ValueError
             except (ValueError, json.JSONDecodeError):
                 return self._send(400, {"ok": False, "error": "json"})
+            if self.path == "/survey":
+                return self._send(200, ing.survey_result(body))
             self._send(200, ing.handle(body, self.client_address[0]))
 
         def log_message(self, *a):
             pass
 
     return H
+
+
+# ------------------------------------------------------------- read API ----
+SERIES = ("temp_c", "rh", "batt_v", "rssi", "lux", "rain_mm", "soil_temp_c", "soil1_kpa", "soil2_kpa", "wind_ms", "gust_ms")
+SERIES_SQL = ("AVG(temp_c)", "AVG(rh)", "AVG(batt_v)", "AVG(rssi)", "AVG(lux)", "SUM(rain_mm)", "AVG(soil_temp_c)", "AVG(soil1_kpa)",
+              "AVG(soil2_kpa)", "AVG(wind_ms)", "MAX(gust_ms)")
+
+
+def _columns(rows, names):
+    """Rows of (t, value, ...) as lists by name, leaving out a name that never has a value."""
+    out = {"t": [r[0] for r in rows]}
+    for i, name in enumerate(names, 1):
+        col = [None if r[i] is None else round(r[i], 3) for r in rows]
+        if any(v is not None for v in col):
+            out[name] = col
+    return out
+
+
+def reference_stations(path, since, step):
+    """The farm's weather stations over the same hours, in this file's units, or [] if their database is not here."""
+    if not path or not os.path.exists(path):
+        return []
+    try:
+        c = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5)
+        out = []
+        for mac, name in c.execute("SELECT mac, name FROM stations WHERE retired=0 AND has_tempf=1 ORDER BY name").fetchall():
+            rows = c.execute("SELECT (ts_utc / ?) * ?, (AVG(tempf) - 32.0) * 5.0 / 9.0, AVG(humidity), AVG(windspeedmph) / ?, MAX(windgustmph) / ? "
+                             "FROM observations WHERE mac=? AND ts_utc>=? GROUP BY 1 ORDER BY 1", (step, step, MPH, MPH, mac, since)).fetchall()
+            if rows:
+                out.append({"name": name or mac, **_columns(rows, ("temp_c", "rh", "wind_ms", "gust_ms"))})
+        c.close()
+        return out
+    except sqlite3.Error:
+        return []
+
+
+def api_sensors(db_path, hours=24.0, include_test=False, now=None, weather_db=None):
+    """What a dashboard needs, as one JSON document. Opens the database read-only, so it never holds up a gateway.
+
+    Values are in the units the rest of this file uses: degrees C, % RH, volts, dBm, lux, mm of water, kPa, m/s.
+    Each node has its newest reading (as `status` shows it) and `series`: its readings over the last `hours`,
+    averaged into steps of `step_s` seconds (rain is summed, gusts take the largest), as lists that line up with `t`.
+    """
+    now = int(now or time.time())
+    hours = max(1.0, min(float(hours), API_MAX_HOURS))
+    since = now - int(hours * 3600)
+    step = max(300, int(math.ceil(hours * 3600 / API_POINTS / 300.0)) * 300)
+    db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=5)
+    db.row_factory = sqlite3.Row
+    try:
+        nodes = []
+        for d in latest_rows(db, include_test, now):
+            n = db.execute("SELECT first_seen, last_seen, sess_no FROM nodes WHERE node=?", (d["node"],)).fetchone()
+            rows = db.execute(f"SELECT (ts / ?) * ? AS t, {', '.join(SERIES_SQL)} FROM v_readings WHERE node=? AND ts>=? GROUP BY 1 ORDER BY 1",
+                              (step, step, d["node"], since)).fetchall()
+            heard = db.execute("SELECT COUNT(*) FROM readings WHERE node=? AND ts>=?", (d["node"], since)).fetchone()[0]
+            d.update(first_seen=n["first_seen"], last_seen=n["last_seen"], power_ups=n["sess_no"], heard=heard,
+                     dew_c=dew_point_c(d.get("temp_c"), d.get("rh")), series=_columns(rows, SERIES))
+            nodes.append({k: (round(v, 3) if isinstance(v, float) else v) for k, v in d.items()})
+        gws = [{"gw": g["gw"], "age_s": None if g["last_seen"] is None else now - g["last_seen"], "wifi_rssi": g["wifi_rssi"],
+                "uptime_s": g["uptime_s"], "rx_total": g["rx_total"], "wifi_drops": g["wifi_drops"], "post_fails": g["post_fails"],
+                "queued": g["queued"], "wifi_weak": bool(g["wifi_weak"])}
+               for g in db.execute("SELECT * FROM gateways WHERE gw NOT IN ('sim', 'selftest') ORDER BY gw")]
+    finally:
+        db.close()
+    return {"ok": True, "generated": now, "hours": hours, "since": since, "step_s": step, "nodes": nodes, "gateways": gws,
+            "reference": reference_stations(WEATHER_DB if weather_db is None else weather_db, since, step)}
 
 
 def serve(port=None, db_path=None, secrets_path=None):
@@ -523,7 +712,8 @@ def cmd_status(db, include_test=False):
     rows = latest_rows(db, include_test)
     gws = db.execute("SELECT gw, last_seen, wifi_rssi FROM gateways ORDER BY gw").fetchall()
     now = time.time()
-    print("gateways: " + (", ".join(f"{g['gw']} seen {fmt_age(now - g['last_seen'])} ago" for g in gws) or "none yet"))
+    wifi = lambda g: "" if g["wifi_rssi"] is None else f", WiFi {g['wifi_rssi']} dBm"
+    print("gateways: " + (", ".join(f"{g['gw']} seen {fmt_age(now - g['last_seen'])} ago{wifi(g)}" for g in gws) or "none yet"))
     if not rows:
         print("no nodes have reported yet")
         return
@@ -600,6 +790,142 @@ def purge_test(db):
     return n
 
 
+def cmd_gateways(db):
+    now = time.time()
+    num = lambda v: "-" if v is None else str(v)
+    print(f"{'gateway':8} {'seen':>5} {'WiFi dBm':>8} {'':5} {'up':>5} {'drops':>5} {'failed':>6} {'queued':>6}  monitor")
+    for g in db.execute("SELECT * FROM gateways ORDER BY gw"):
+        print(f"{g['gw']:8} {fmt_age(now - g['last_seen']):>5} {num(g['wifi_rssi']):>8} {'weak' if g['wifi_weak'] else '':5} "
+              f"{'-' if g['uptime_s'] is None else fmt_age(g['uptime_s']):>5} {num(g['wifi_drops']):>5} {num(g['post_fails']):>6} "
+              f"{num(g['queued']):>6}  {'push URL set' if g['push_url'] else 'none'}")
+
+
+def cmd_gateway(db, gw, push_url):
+    if push_url is not None:
+        if db.execute("UPDATE gateways SET push_url=? WHERE gw=?", (push_url or None, gw)).rowcount == 0:
+            print(f"no gateway called {gw} has checked in yet")
+            return
+        db.commit()
+    cmd_gateways(db)
+
+
+# ------------------------------------------------------------------ survey ----
+def survey_request(db, gw="gw1", minutes=3.0, now=None) -> int:
+    minutes = max(0.5, min(float(minutes), 60.0))
+    sid = db.execute("INSERT INTO surveys (gw, requested, minutes) VALUES (?,?,?)", (gw, int(now or time.time()), minutes)).lastrowid
+    db.commit()
+    return sid
+
+
+def survey_verdict(busy_pct, loud_over, exact, channel, control):
+    """A plain reading of the network's own channel. exact, channel and control are (detections, looks):
+    LoRa detection with the network's exact settings, with any spreading factor on its channel, and on
+    the control channels. The thresholds are rules of thumb."""
+    rate = lambda hn: hn[0] / hn[1] if hn[1] else 0.0
+    base = max(rate(control), 0.002)          # the detector's false-alarm rate, never taken as better than 1 in 500
+    if exact[0] >= 5 and rate(exact) >= 0.03 and rate(exact) >= 5 * base:
+        return "IN USE: something sends LoRa with these exact settings. Move this network to another channel."
+    if channel[0] >= 4 and rate(channel) >= 4 * base:
+        return (f"LORA-LIKE BURSTS: about 1 look in {round(1 / rate(channel))} here, and the control channels showed "
+                f"{'none' if not control[0] else 'far fewer'}. Usable, but expect to lose the odd packet; a channel without them is better.")
+    if busy_pct >= 5.0 or loud_over >= 25:
+        return "BUSY: something transmits here often or strongly. Pick one of the quieter channels below."
+    if busy_pct >= 0.5 or loud_over >= 14:
+        return "MOSTLY QUIET: occasional signals, nothing steady. Usable."
+    return "CLEAR: nothing stood out above the background."
+
+
+def survey_report(row) -> str:
+    if row["result"] is None:
+        state = "waiting for the gateway's next check-in" if row["sent"] is None else "sent to the gateway, result not back yet"
+        return f"Survey {row['id']} for {row['gw']}, asked {time.strftime('%a %d %b %H:%M', time.localtime(row['requested']))}: {state}."
+    d = json.loads(row["result"])
+    sw, own = d["sweep"], d.get("own") or {}
+    usual, peak, busy = sw["usual"], sw["peak"], sw["busy"]
+    n, f0, step, quiet = len(usual), sw["f0"], sw["step"], sw["quiet"]
+    centre = lambda i: f0 + step * i
+    lo = own.get("mhz", 0) - own.get("bw", 0) / 2000.0
+    hi = own.get("mhz", 0) + own.get("bw", 0) / 2000.0
+    mine = [i for i in range(n) if lo < centre(i) < hi]
+    out = [f"Survey {row['id']} by {row['gw']}, {time.strftime('%a %d %b %H:%M', time.localtime(row['received']))}: "
+           f"{d.get('took_s', 0) / 60:.1f} minutes, {sw['passes']} sweeps of 902 to 928 MHz, {sw['looks']} looks at each {step * 1000:.0f} kHz step.",
+           f"Background level {quiet} dBm. Loudest = the strongest single look. Busy = share of looks {sw['busy_db']} dB or more above the background.",
+           "",
+           "  MHz      usual  loudest   busy"]
+    for mhz in range(int(f0), int(f0 + step * n + 0.5)):
+        idx = [i for i in range(n) if mhz <= centre(i) < mhz + 1]
+        if not idx:
+            continue
+        loud = max(peak[i] for i in idx)
+        bar = "#" * max(0, min(30, round((loud - quiet) / 2)))
+        note = "  <- this network" if any(i in mine for i in idx) else ""
+        out.append(f"  {mhz}-{mhz + 1}  {statistics.median(usual[i] for i in idx):5.0f}  {loud:7.0f}  {max(busy[i] for i in idx) / 10:5.1f}%  {bar}{note}")
+
+    cad = d.get("cad") or []
+    trusted = "cad_peak_add" in d            # earlier surveys used the detector's stock threshold, which false-alarms on empty channels
+    same = lambda c: abs(c["mhz"] - own.get("mhz", 0)) < 0.001 and c["bw"] == own.get("bw")
+    total = lambda cs: (sum(c["hits"] for c in cs), sum(c["tries"] for c in cs))
+    count = lambda hn: f"{hn[0]} detections in {hn[1]} looks"
+    exact = [c for c in cad if same(c) and c["sf"] == own.get("sf")]
+    channel = [c for c in cad if same(c)]
+    control = [c for c in cad if c["name"] == "control"]
+    if mine:
+        b_own = max(busy[i] for i in mine) / 10
+        l_own = max(peak[i] for i in mine)
+        out += ["", f"This network's channel: {own['mhz']:.3f} MHz, {own['bw']} kHz wide ({lo:.2f} to {hi:.2f}), SF{own['sf']}",
+                f"  signal strength: usual {statistics.median(usual[i] for i in mine):.0f} dBm, loudest {l_own} dBm, busy {b_own:.1f}% of the time"]
+        if trusted and channel:
+            out.append(f"  LoRa detection: {count(total(exact))} with these exact settings, {count(total(channel))} over every spreading factor here; "
+                       f"control channels: {count(total(control))}")
+            out.append("  " + survey_verdict(b_own, l_own - quiet, total(exact), total(channel), total(control)))
+        else:
+            out.append("  LoRa detection: not usable in this survey (taken before the detector's threshold was raised on 9 Dec 2026).")
+            out.append("  " + survey_verdict(b_own, l_own - quiet, (0, 0), (0, 0), (0, 0)))
+        # every place a channel this wide could sit on the survey's grid, quietest first
+        width = max(1, len(mine))
+        spots = sorted((max(busy[i:i + width]), max(peak[i:i + width]), i) for i in range(n - width + 1))
+        order = [i for _, _, i in spots]
+        rank = order.index(mine[0]) + 1 if mine[0] in order else None
+        best = ", ".join(f"{centre(i) + step * (width - 1) / 2:.3f} MHz (loudest {pk} dBm, busy {b / 10:.1f}%)" for b, pk, i in spots[:3])
+        out.append(f"  Quietest places by signal strength for a channel this wide: {best}." + (f" This one ranks {rank} of {len(spots)}." if rank else ""))
+
+    others = [c for c in cad if not same(c) and c["name"] != "control"]
+    if trusted and others:
+        out += ["", "Other LoRa systems (the detector trips by mistake now and then: compare with the control channels above):"]
+        for c in others:
+            out.append(f"  {c['name']:24s} {c['mhz']:8.3f} MHz {c['bw']:3d} kHz SF{c['sf']:<2d}: {count((c['hits'], c['tries']))}")
+    ls = d.get("listen")
+    if ls:
+        who = ", ".join(f"!{f['id']} ({f['rssi']} dBm, {f['n']})" for f in ls.get("from", []))
+        out += ["" if not (trusted and others) else None,
+                f"  Listened on {ls['name']} ({ls['mhz']} MHz) for {ls['s']} s: {ls['ok']} packets" +
+                (f" from {len(ls['from'])} senders: {who}" if who else "") + (f", {ls['crc']} damaged" if ls.get("crc") else "") + "."]
+    return "\n".join(ln for ln in out if ln is not None)
+
+
+def cmd_survey(db, action, gw, minutes, sid, wait):
+    if action == "list":
+        for r in db.execute("SELECT * FROM surveys ORDER BY id DESC LIMIT 20"):
+            state = "done" if r["result"] else ("sent" if r["sent"] else "waiting")
+            print(f"{r['id']:4d}  {r['gw']:8s} {time.strftime('%d %b %H:%M', time.localtime(r['requested']))}  {r['minutes'] or 0:4.1f} min  {state}")
+        return
+    if action == "request":
+        sid = survey_request(db, gw, minutes)
+        print(f"Asked {gw} for a {max(0.5, min(minutes, 60.0)):.1f} minute survey (number {sid}). It starts at the gateway's next check-in, "
+              "within a minute, and the gateway hears no nodes until it is done.")
+        if not wait:
+            return
+        deadline = time.time() + 90 + minutes * 60 + 120
+        while time.time() < deadline:
+            time.sleep(3)
+            row = db.execute("SELECT * FROM surveys WHERE id=?", (sid,)).fetchone()
+            if row["result"]:
+                break
+    row = (db.execute("SELECT * FROM surveys WHERE id=?", (sid,)) if sid else
+           db.execute("SELECT * FROM surveys ORDER BY (result IS NULL), id DESC LIMIT 1")).fetchone()
+    print(survey_report(row) if row else "no survey yet: `survey request` asks for one")
+
+
 def selftest():
     key = bytes(range(16))
     assert siphash24(key, b"") == 0x726FDB47DD0E0E31
@@ -635,6 +961,12 @@ def main(argv=None):
     sm.add_argument("--soil", action="store_true", help="soil nodes: two Watermark sensors and a soil thermistor")
     sm.add_argument("--wind", action="store_true", help="wind nodes: a cup rotor and a reed switch")
     sub.add_parser("purge-test")
+    sub.add_parser("gateways")
+    gp = sub.add_parser("gateway"); gp.add_argument("gw")
+    gp.add_argument("--push-url", help="an Uptime Kuma push URL to report this gateway's health to; an empty string turns it off")
+    sv = sub.add_parser("survey"); sv.add_argument("action", nargs="?", default="show", choices=["show", "request", "list"])
+    sv.add_argument("--gw", default="gw1"); sv.add_argument("--minutes", type=float, default=3.0)
+    sv.add_argument("--id", type=int); sv.add_argument("--wait", action="store_true", help="with request: wait for the result and print it")
     sub.add_parser("selftest")
     a = ap.parse_args(argv)
 
@@ -671,6 +1003,12 @@ def main(argv=None):
         cmd_nodes(db)
     elif a.cmd == "purge-test":
         print("deleted", purge_test(db), "test readings")
+    elif a.cmd == "survey":
+        cmd_survey(db, a.action, a.gw, a.minutes, a.id, a.wait)
+    elif a.cmd == "gateways":
+        cmd_gateways(db)
+    elif a.cmd == "gateway":
+        cmd_gateway(db, a.gw, a.push_url)
 
 
 if __name__ == "__main__":
