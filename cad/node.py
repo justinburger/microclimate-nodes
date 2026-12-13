@@ -6,7 +6,7 @@ Seven printed parts:
   bucket   tipping bucket, hangs from the funnel on a 2 mm pin
   lid      closes the pod from below; carries the board, battery and the light-sensor mast
   shield   louvred radiation shield that hangs under the lid
-  carrier  bottom cap of the shield; holds the temp/humidity board
+  carrier  bottom cap of the shield; holds the temp/humidity board (prints lying on its side)
   screen   coarse leaf guard that sits in the funnel
 
 All parts are modelled in their installed position. build.py turns each one to
@@ -412,29 +412,175 @@ def shield(centre=None, ears=None):
     return sh.translate(V(cx0, cy0, 0)).clean()
 
 
-def carrier(centre=None):
+def _arc(cx, cz, r, a0, a1, n=8):
+    """Points along an arc in the (x, z) plane, for rounded inside corners."""
+    return [(cx + r * cos(radians(a0 + (a1 - a0) * i / n)), cz + r * sin(radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+
+
+def carrier_dims():
+    """The carrier's numbers that the checks and the pictures need, heights measured from the shield's bottom edge."""
+    slope = (CAR_NOSE_ROOT - CAR_NOSE_TIP) / CAR_CATCH          # hook height gained per mm towards the arm
+    return {
+        "r_tip": SH_RT + CAR_CATCH + CAR_PRELOAD,               # hook tip as printed
+        "r_head": SH_RT + CAR_PRELOAD,                          # pad behind the hook as printed
+        "z_catch": SNAP_Z + CAR_CATCH_GAP,                      # the catch, with the flange hard against the tube
+        "slope": slope,
+    }
+
+
+def carrier_seat(r_tube=SH_RT, sill=SNAP_Z, win_h=SNAP_WIN_H):
+    """Where the carrier comes to rest in a tube: (how far each hook is bent in, how far the carrier hangs below hard-up).
+
+    The hook goes out until its sloped top wedges under the window's upper edge or the pad behind it
+    meets the tube wall, whichever comes first. The carrier then hangs on the sill.
+    """
+    d = carrier_dims()
+    out_wedge = (win_h - CAR_NOSE_TIP) / d["slope"]             # reach past the wall at which the hook fills the window
+    out = min(out_wedge, CAR_CATCH, d["r_tip"] - r_tube)        # CAR_CATCH is where the block meets the wall
+    # The window's upper edge is curved and the hook is flat, so the hook's corners touch a little
+    # before its middle does: allow 0.25 mm less reach. And the drawn carrier is held a hair above the
+    # sill, so the assembly's overlap check reads zero, not a rounding error.
+    return d["r_tip"] - r_tube - out + 0.25, d["z_catch"] - sill - 0.03
+
+
+def carrier(centre=None, flex=0.0, drop=0.0):
+    """Sensor carrier. flex bends both arms in by that much at the hook; drop lowers the whole part.
+
+    With both at zero this is the part as printed. carrier_seated() is the part as it sits in the shield.
+    """
     cx0, cy0 = centre or (SH_X, SH_Y)
-    zt, z_att0, atts, z_bot = _shield_z()
-    rp = SH_RT - 0.3
-    cap = cyl(SH_RT + SH_TT + 2.0, z_bot - 2.0, z_bot)
-    ring = cyl(rp, z_bot, z_bot + 5.0).cut(cyl(rp - 1.6, z_bot, z_bot + 6))
-    gap = revolve([(rp - 3, z_bot), (rp + 1, z_bot), (rp + 1, z_bot + 7), (rp - 3, z_bot + 7)], 28.0)
-    # snap tab: a 1 mm finger standing on the cap with a 45 degree bump that clicks into the shield
-    tab = revolve([(rp - 1.0, z_bot), (rp, z_bot), (rp, z_bot + SNAP_Z + 3.6), (rp - 1.0, z_bot + SNAP_Z + 3.6)], 22.0)
-    zb = z_bot + SNAP_Z + 0.1
-    bump = revolve([(rp - 0.2, zb), (rp + SNAP_H, zb + SNAP_H + 0.2), (rp + SNAP_H, zb + 1.5), (rp - 0.2, zb + 2.6)], 16.0)
-    parts = [cap]
-    for a in (0.0, 180.0):
-        ring = ring.cut(rot_z(gap, a - 14.0))
-        parts += [rot_z(tab, a - 11.0), rot_z(bump, a - 8.0)]
-    pw = SHT_PCB[1] + 1.0
-    stem_top = z_bot + 20.0 + SHT_PCB[0] + 3.0
-    stem = box(-3.2, -1.2, -pw / 2, pw / 2, z_bot, stem_top)          # board stands on edge, clear of the tabs
-    rib = box(-9.0, -3.2, -1.2, 1.2, z_bot, z_bot + 18.0)
-    c = fuse(*parts, ring, stem, rib)
-    for a in range(0, 360, 45):                   # vents and drain
-        c = c.cut(rot_z(cyl(2.4, z_bot - 3, z_bot + 1, 12.5, 0), a + 22.5))
-    return c.translate(V(cx0, cy0, 0)).clean()
+    zb = _shield_z()[3]                         # the shield's bottom edge
+    yb = -CAR_BED                               # the face that lies on the bed
+    ro = SH_RT + SH_TT + 0.4                    # flange: just proud of the tube
+    rp = SH_RT - CAR_FIT
+    keep = box(-BIG, BIG, yb, BIG, -BIG, BIG)   # everything is cut off flat at the bed face
+
+    # flange under the tube's edge and a plug that centres the carrier in the tube's mouth
+    base = fuse(cyl(ro, zb - CAR_FLANGE_T, zb),
+                revolve([(0, zb - 0.01), (rp, zb - 0.01), (rp, zb + CAR_PLUG_H - 0.8), (rp - 0.8, zb + CAR_PLUG_H),
+                         (0, zb + CAR_PLUG_H)])).intersect(keep)
+
+    # the board lies parallel to the bed face between two rails, held by its long edges
+    hw = SHT_PCB[1] / 2
+    x_in, x_gb = hw - SHT_EDGE, hw + 0.25       # rail's inner face, bottom of its groove
+    x_out = x_gb + CAR_RAIL_WALL
+    z_seat = zb + SHT_SEAT
+    z_root = zb + CAR_ARM_ROOT
+    z_top = max(z_seat + SHT_PCB[0] + 3.0, z_root + CAR_CROWN_H)
+    ys0 = SHT_Y - (SHT_SLOT - SHT_T) / 2        # groove floor
+    ys1 = ys0 + SHT_SLOT                        # groove roof at its bottom; it rises at 45 degrees to the mouth so it prints
+    run = x_gb - x_in
+    y_lip = ys1 + run + 1.0
+    rail = box(x_in, x_out, yb, y_lip, zb + CAR_PLUG_H - 0.01, z_top)
+    rail = rail.cut(prism_xy([(x_in - 0.5, ys0), (x_gb, ys0), (x_gb, ys1), (x_in - 0.5, ys1 + run + 0.5)], z_seat, z_top + 1))
+    # the groove's mouth flares so the board finds its way in
+    rail = rail.cut(prism_xz([(x_gb - 0.01, z_top - 3.0), (x_gb + 0.7, z_top + 0.1), (x_gb - 0.01, z_top + 0.1)], ys0, y_lip + 1))
+    rail = rail.cut(prism_yz([(ys0 + 0.01, z_top - 3.0), (ys0 - 0.9, z_top + 0.1), (ys0 + 0.01, z_top + 0.1)], x_in - 0.5, x_gb))
+    y_r = ys0 - 1.2                             # crossbars stay 1.2 mm behind the board, so air reaches its back
+    bars = [box(-x_out, x_out, yb, y_r, z0, z1) for z0, z1 in
+            ((zb + 12.0, zb + 15.0), (zb + 27.0, zb + 29.5), (z_root, z_root + CAR_CROWN_H))]
+
+    # turn-and-pull handle under the flange
+    ww, wd, wt = CAR_WING
+    z_w = zb - CAR_FLANGE_T
+    wing = prism_xz([(-ww / 2, z_w + 0.01), (ww / 2, z_w + 0.01), (ww / 2, z_w - wd + 2.5), (ww / 2 - 2.5, z_w - wd),
+                     (-ww / 2 + 2.5, z_w - wd), (-ww / 2, z_w - wd + 2.5)], yb, yb + wt)
+
+    # The crossbar's ends reach out to the tube wall as guide pads. The carrier hangs on two hooks that
+    # lie on one line, so by itself it could rock about that line; the plug below and these pads above,
+    # 35 mm apart, are what keep it upright.
+    z_c1 = z_root + CAR_CROWN_H
+    guide = box(x_out - 0.01, rp + 1, yb, CAR_GUIDE_TOP, z_root, z_c1).intersect(
+        revolve([(0, z_root), (rp, z_root), (rp, z_c1 - 0.8), (rp - 0.8, z_c1), (0, z_c1)]))
+    side = fuse(rail, guide, _carrier_latch(zb, flex))
+    c = fuse(base, wing, side, side.mirror("YZ"), *bars)
+    return c.translate(V(cx0, cy0, -drop)).clean()
+
+
+def _carrier_head(zb):
+    """The block and hook on the end of the +X spring arm, as printed."""
+    d = carrier_dims()
+    yb, ya = -CAR_BED, CAR_ARM_TOP
+    x_i0 = CAR_ARM_X - 2 * CAR_ARM_T - CAR_ARM_GAP
+    z_u = zb + d["z_catch"]
+    r_head, r_tip, slope = d["r_head"], d["r_tip"], d["slope"]
+    z_h0 = z_u - 1.4
+    z_h1 = z_u + CAR_NOSE_ROOT + slope * 1.0   # the lead-in runs on up the block to 1 mm inside the tube wall
+    # block behind the hook: fills out to the tube wall, so the hook has something to print on and
+    # cannot be pushed outward past the wall. Its top is a cone, part of the lead-in.
+    pad = box(x_i0, r_head + 1, yb, ya, z_h0, z_h1).intersect(
+        revolve([(0, z_h0), (r_head, z_h0), (r_head, z_u + CAR_NOSE_ROOT), (r_head - 1.0, z_h1), (0, z_h1)]))
+    # the hook: flat catch underneath, sloped lead-in on top, sides slanted at 45 degrees so that turning
+    # the carrier rides it back out of the window (and so its bed side prints without support)
+    hn = CAR_NOSE_W / 2
+    xs = sqrt(r_head * r_head - hn * hn) - 0.05                 # the slant starts where the hook leaves the block
+    nose = prism_xz([(CAR_ARM_X - 0.01, z_u), (r_tip, z_u), (r_tip, z_u + CAR_NOSE_TIP), (r_head - 1.0, z_h1),
+                     (CAR_ARM_X - 0.01, z_h1)], -hn, hn)
+    cut = prism_xy([(xs, hn + 0.01), (r_tip + 0.01, hn + 0.01), (r_tip + 0.01, hn - (r_tip - xs) - 0.01)], z_h0 - 1, z_h1 + 1)
+    nose = nose.cut(cut).cut(cut.mirror("XZ"))
+    return fuse(pad, nose)
+
+
+def _carrier_latch(zb, flex=0.0):
+    """One spring arm with its hook, on the +X side of the carrier's axis, pushed in by flex.
+
+    Two thin parallel strips hang from the end of the crossbar and carry a block with the hook on
+    it. They bend in the plane of the bed. Being a pair, they let the block slide in and out
+    without tilting, so the hook's catch stays square to the window sill.
+    """
+    d = carrier_dims()
+    yb = -CAR_BED
+    t, ya = CAR_ARM_T, CAR_ARM_TOP
+    x_o1 = CAR_ARM_X                            # outer strip
+    x_i0 = x_o1 - 2 * t - CAR_ARM_GAP           # inner face of the inner strip
+    z_root = zb + CAR_ARM_ROOT
+    z_h1 = zb + d["z_catch"] + CAR_NOSE_ROOT + d["slope"] * 1.0
+    head = _carrier_head(zb).translate(V(-flex, 0, 0))
+    # the two strips, drawn straight from the crossbar to wherever the block is, with rounded corners at both ends
+    strips = []
+    for x0 in (x_i0, x_o1 - t):
+        strips.append(prism_xz([(x0, z_root + 0.01), (x0 + t, z_root + 0.01), (x0 + t - flex, z_h1 - 0.01), (x0 - flex, z_h1 - 0.01)], yb, ya))
+    rr = min(1.2, CAR_ARM_GAP / 2 - 0.05)
+    xg0, xg1 = x_i0 + t, x_o1 - t                # the slot between the strips
+    fill = [prism_xz([(xg0 - 0.01, z_root + 0.01), (xg0 - 0.01, z_root - rr)] + _arc(xg0 + rr, z_root - rr, rr, 180, 90)
+                     + [(xg0 + rr, z_root + 0.01)], yb, ya),
+            prism_xz([(xg1 + 0.01, z_root + 0.01), (xg1 - rr, z_root + 0.01)] + _arc(xg1 - rr, z_root - rr, rr, 90, 0)
+                     + [(xg1 + 0.01, z_root - rr)], yb, ya),
+            prism_xz([(x_i0 + 0.01, z_root + 0.01), (x_i0 - 1.5, z_root + 0.01)] + _arc(x_i0 - 1.5, z_root - 1.5, 1.5, 90, 0)
+                     + [(x_i0 + 0.01, z_root - 1.5)], yb, ya)]
+    # the outer strip's outer face meets the underside of the guide pad: round that corner too, or it is the
+    # sharpest corner on the most bent part of the strip. Kept inside the pad's own outline.
+    ro_ = 1.2
+    fill.append(prism_xz([(x_o1 - 0.01, z_root + 0.01), (x_o1 - 0.01, z_root - ro_)] + _arc(x_o1 + ro_, z_root - ro_, ro_, 180, 90)
+                         + [(x_o1 + ro_, z_root + 0.01)], yb, ya).intersect(cyl(SH_RT - CAR_FIT, z_root - 3, z_root + 1)))
+    if not flex:                                 # corner fillets at the block end (left off the bent model, where they only matter to the eye)
+        fill.append(prism_xz([(x_o1 - 0.01, z_h1 - 0.01), (x_o1 + ro_, z_h1 - 0.01)] + _arc(x_o1 + ro_, z_h1 + ro_, ro_, 270, 180)
+                             + [(x_o1 - 0.01, z_h1 + ro_)], yb, ya).intersect(cyl(d["r_head"] - 1.0, z_h1 - 1, z_h1 + 3)))
+        fill += [prism_xz([(xg0 - 0.01, z_h1 - 0.01), (xg0 + rr, z_h1 - 0.01)] + _arc(xg0 + rr, z_h1 + rr, rr, 270, 180)
+                          + [(xg0 - 0.01, z_h1 + rr)], yb, ya),
+                 prism_xz([(xg1 + 0.01, z_h1 - 0.01), (xg1 + 0.01, z_h1 + rr)] + _arc(xg1 - rr, z_h1 + rr, rr, 0, -90)
+                          + [(xg1 - rr, z_h1 - 0.01)], yb, ya)]
+    return fuse(head, *strips, *fill)
+
+
+def carrier_seated(centre=None):
+    """The carrier as it sits in the shield: hooks sprung into the windows, hanging on the sills."""
+    flex, drop = carrier_seat()
+    return carrier(centre, flex=flex, drop=drop)
+
+
+def ref_sht(centre=None, drop=None):
+    """Stand-in for the Adafruit SHT41 board in the carrier: board, its two cable sockets, the sensor."""
+    cx0, cy0 = centre or (SH_X, SH_Y)
+    z_bot = _shield_z()[3]
+    drop = carrier_seat()[1] if drop is None else drop
+    hw, zb = SHT_PCB[1] / 2, z_bot + SHT_SEAT
+    zt = zb + SHT_PCB[0]
+    y0, y1 = SHT_Y, SHT_Y + SHT_T
+    b = fuse(box(-hw, hw, y0, y1, zb, zt),
+             box(-3.0, 3.0, y1, y1 + 2.9, zb, zb + 4.3), box(-3.0, 3.0, y1, y1 + 2.9, zt - 4.3, zt),      # cable sockets
+             box(-0.8, 0.8, y1, y1 + 0.6, zb + SHT_PCB[0] / 2 - 0.8, zb + SHT_PCB[0] / 2 + 0.8))            # the sensor itself
+    return b.translate(V(cx0, cy0, -drop))
 
 
 # ---------------------------------------------------------------- screen ----

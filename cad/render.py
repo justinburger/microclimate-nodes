@@ -11,6 +11,7 @@ OUT = Path(__file__).parent / "out"
 COLORS = {
     "body": (0.93, 0.93, 0.90), "funnel": (0.80, 0.86, 0.92), "bucket": (0.95, 0.62, 0.20),
     "lid": (0.22, 0.24, 0.27), "shield": (0.86, 0.90, 0.84), "carrier": (0.35, 0.55, 0.75),
+    "ref_sht": (0.16, 0.50, 0.32),
     "screen": (0.55, 0.60, 0.65),
 }
 
@@ -117,6 +118,14 @@ if __name__ == "__main__":
     if "body" in which:
         shot("view_body.png", ["body"], (200, -300, 220), scale=110)
         shot("view_body_under.png", ["body"], (60, -120, -300), up=(0, 1, 0), scale=100)
-    if "lid" in which:
-        shot("view_lid.png", ["lid"], (200, -260, 240), focal=(0, -55, 50), scale=90)
-        shot("view_lid_deck.png", ["lid"], (-170, -150, 300), focal=(-5, -52, 12), scale=68, size=(1200, 900))
+    if "carrier" in which:     # the sensor carrier on its own, with the temperature board in its rails, and seated in a cut-open shield
+        import gateway_render as gr
+        import node
+        from params import SH_X, SH_Y
+        zb = node._shield_z()[3]
+        mid = (SH_X, SH_Y, zb + 18)
+        gr.shot("view_carrier.png", ["carrier", "ref_sht"], (170, 250, 150), mid, 42, size=(1000, 1100))
+        gr.shot("view_carrier_back.png", ["carrier", "ref_sht"], (-190, -240, 150), mid, 42, size=(1000, 1100))
+        # the shield cut on the plane through both windows, seen from the carrier's flat side: the hooks in their windows
+        gr.shot("view_carrier_section.png", ["shield", "carrier", "ref_sht"], (0, -300, 0), (SH_X, SH_Y, zb + 21), 40,
+                size=(1000, 1150), clip=((0, SH_Y - 0.01, 0), (0, 1, 0)), clip_only=["shield"])

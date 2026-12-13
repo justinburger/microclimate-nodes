@@ -28,7 +28,7 @@ PRINT_TURN = {
     "bucket": None,                  # floor on the bed (built level for printing)
     "lid": None,                     # plate on the bed, mast up
     "shield": ((1, 0, 0), 180),      # top ring and leg pads on the bed
-    "carrier": None,                 # cap on the bed
+    "carrier": ((1, 0, 0), 90),      # lying on its flat side, so the spring arms bend along their layers
     "screen": None,
     "test_snap": ((1, 0, 0), 180),   # same way up as the shield it is cut from
 }
@@ -55,7 +55,10 @@ def main():
         t0 = time.time()
         shape = node.PARTS[name]()
         built[name] = shape
-        shape.exportStl(str(OUT / f"asm_{name}.stl"), 0.05, 0.15)
+        # the carrier is printed with its arms sprung out; in the assembly it is shown as it sits in the shield
+        asm = node.carrier_seated() if name == "carrier" else shape
+        built[name] = asm
+        asm.exportStl(str(OUT / f"asm_{name}.stl"), 0.05, 0.15)
         pr = to_print(name, node.bucket() if name == "bucket" else shape)
         pr.exportStl(str(OUT / f"{name}.stl"), 0.03, 0.12)
         pr.exportStep(str(OUT / f"{name}.step"))
@@ -73,9 +76,15 @@ def main():
         }
         print(name, report[name], flush=True)
 
+    # the temperature board in the carrier: a stand-in for the pictures and for the overlap check
+    if "carrier" in built:
+        built["ref_sht"] = node.ref_sht()
+        built["ref_sht"].exportStl(str(OUT / "asm_ref_sht.stl"), 0.05, 0.15)
+
     # parts must not overlap in the assembly
     pairs = [("body", "funnel"), ("body", "bucket"), ("body", "lid"), ("funnel", "bucket"),
-             ("lid", "shield"), ("shield", "carrier"), ("funnel", "screen"), ("body", "shield")]
+             ("lid", "shield"), ("shield", "carrier"), ("funnel", "screen"), ("body", "shield"),
+             ("carrier", "ref_sht"), ("shield", "ref_sht")]
     clashes = {}
     for a, b in pairs:
         if a in built and b in built:
