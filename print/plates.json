@@ -3,16 +3,18 @@
  "exit": 0,
  "file": "microclimate_nodes.3mf",
  "notes": [
-  "[2026-12-05 22:14:51.660359] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
-  "[2026-12-05 22:14:55.937444] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
-  "[2026-12-05 22:15:01.960418] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
-  "[2026-12-05 22:15:03.013367] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
-  "[2026-12-05 22:15:06.423647] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
-  "[2026-12-05 22:15:12.188038] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
-  "[2026-12-05 22:15:17.956488] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
-  "[2026-12-05 22:15:21.320412] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
-  "[2026-12-05 22:15:24.435803] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
-  "[2026-12-05 22:15:26.327391] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535)."
+  "[2026-12-12 19:41:16.238943] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-12 19:41:20.531259] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-12 19:41:25.859057] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-12 19:41:26.924434] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-12 19:41:30.150772] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-12 19:41:35.516841] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-12 19:41:43.442516] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-12 19:41:47.108641] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-12 19:41:50.392134] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-12 19:41:52.396506] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-12 19:41:52.817040] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535).",
+  "[2026-12-12 19:41:58.746279] [0x00000002082b9300] [error]   [GCodeProcessor.cpp:6045 process_T] Invalid T command (T65535)."
  ],
  "changed_from_stock": [
   "bottom_shell_layers",
@@ -32,8 +34,8 @@
   {
    "plate": 1,
    "name": "Node fit test",
-   "hours": 1.8,
-   "grams": 38.88,
+   "hours": 1.98,
+   "grams": 44.4,
    "support_used": "false",
    "objects": [
     "bucket.stl",
@@ -57,19 +59,21 @@
     "test_snap.stl",
     "test_tower.stl"
    ],
-   "probe_strip_gap_mm": 33.2
+   "probe_strip_gap_mm": 44.4
   },
   {
    "plate": 2,
    "name": "Node: funnel + shield",
-   "hours": 5.09,
-   "grams": 104.35,
+   "hours": 5.62,
+   "grams": 115.95,
    "support_used": "false",
    "objects": [
+    "carrier.stl",
     "funnel.stl",
     "shield.stl"
    ],
    "expected": [
+    "carrier.stl",
     "funnel.stl",
     "shield.stl"
    ],
@@ -78,24 +82,22 @@
   {
    "plate": 3,
    "name": "Node: body + lid",
-   "hours": 7.13,
-   "grams": 192.0,
+   "hours": 6.86,
+   "grams": 185.97,
    "support_used": "false",
    "objects": [
     "body.stl",
     "bucket.stl",
-    "carrier.stl",
     "lid.stl",
     "screen.stl"
    ],
    "expected": [
     "body.stl",
     "bucket.stl",
-    "carrier.stl",
     "lid.stl",
     "screen.stl"
    ],
-   "probe_strip_gap_mm": 14.7
+   "probe_strip_gap_mm": 16.1
   },
   {
    "plate": 4,
@@ -150,8 +152,8 @@
   {
    "plate": 6,
    "name": "Temp + humidity node: post mount",
-   "hours": 6.73,
-   "grams": 151.66,
+   "hours": 6.97,
+   "grams": 157.23,
    "support_used": "false",
    "objects": [
     "carrier.stl",
@@ -170,8 +172,8 @@
   {
    "plate": 7,
    "name": "Temp + humidity node: hanging",
-   "hours": 6.36,
-   "grams": 142.53,
+   "hours": 6.61,
+   "grams": 148.09,
    "support_used": "false",
    "objects": [
     "carrier.stl",
@@ -242,6 +244,40 @@
     "wind_spacer.stl"
    ],
    "probe_strip_gap_mm": 51.8
+  },
+  {
+   "plate": 11,
+   "name": "Sensor carrier",
+   "hours": 0.68,
+   "grams": 11.87,
+   "support_used": "false",
+   "objects": [
+    "carrier.stl"
+   ],
+   "expected": [
+    "carrier.stl"
+   ],
+   "probe_strip_gap_mm": 74.6
+  },
+  {
+   "plate": 12,
+   "name": "Temp + humidity node: wood post",
+   "hours": 8.13,
+   "grams": 189.6,
+   "support_used": "false",
+   "objects": [
+    "carrier.stl",
+    "th_body_wood.stl",
+    "th_lid.stl",
+    "th_shield.stl"
+   ],
+   "expected": [
+    "carrier.stl",
+    "th_body_wood.stl",
+    "th_lid.stl",
+    "th_shield.stl"
+   ],
+   "probe_strip_gap_mm": 8.7
   }
  ],
  "plates_as_planned": true

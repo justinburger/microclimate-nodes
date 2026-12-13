@@ -91,16 +91,16 @@ PLATES = [
     ("Node fit test", [
         ("test_tower", 162.302, 140.084, 0), ("test_mast", 124.456, 181.715, 90), ("test_corner_body", 86.347, 131.959, 155.25),
         ("test_corner_lid", 108.251, 111.173, -90), ("test_hall", 128.594, 127.646, 0), ("test_deck", 103.802, 155.076, 45),
-        ("test_snap", 161.653, 75.223, 7.71), ("carrier", 159.648, 178.767, -177.43), ("bucket", 152.851, 110.423, 0)]),
+        ("test_snap", 161.653, 75.223, 7.71), ("carrier", 102, 68, 90), ("bucket", 152.851, 110.423, 0)]),
     # one node = the next two plates
-    # (funnel kept left so its brim stays 14 mm clear of the probe strip)
+    # (funnel kept left so its brim stays 14 mm clear of the probe strip; the sensor carrier lies on its
+    #  side to the right of both)
     ("Node: funnel + shield", [
-        ("funnel", 106.0, 174.0, 35.63, WIDE_BRIM), ("shield", 129.301, 66.326, -175.14, WIDE_BRIM)]),
+        ("funnel", 106.0, 174.0, 35.63, WIDE_BRIM), ("shield", 129.301, 66.326, -175.14, WIDE_BRIM), ("carrier", 212, 152, 0)]),
     # (body and lid placed by hand: the automatic layout put the body in the probe strip and the lid on the detection tower;
     #  the lid sits 22 mm in from the left edge and near the middle front to back, see "Warping" above)
     ("Node: body + lid", [
-        ("body", 177.6, 98.0, 0), ("lid", 59.8, 136.9, 90, FLAT_LID), ("bucket", 196.0, 207.0, 0), ("carrier", 133.0, 203.0, 0),
-        ("screen", 59.7, 35.2, 0)]),
+        ("body", 177.6, 98.0, 0), ("lid", 59.8, 136.9, 90, FLAT_LID), ("bucket", 196.0, 207.0, 0), ("screen", 59.7, 35.2, 0)]),
     # the gateway's weather box: a few grams that prove the board seat, the splitter cradle, the bulkhead hole
     # and the cable opening (the gland halves come in two bores, for thinner and fatter Ethernet cable)...
     ("Gateway fit test", [
@@ -117,10 +117,10 @@ PLATES = [
     #  get the wide brim too)
     ("Temp + humidity node: post mount", [
         ("th_body_post", 94, 181, 90, WIDE_BRIM), ("th_lid", 70, 70, 0, FLAT_LID), ("th_shield", 186, 68, 0, WIDE_BRIM),
-        ("carrier", 205, 195, 0)]),
+        ("carrier", 212, 176, 0)]),
     ("Temp + humidity node: hanging", [
         ("th_body_hang", 104, 181, 0, WIDE_BRIM), ("th_lid", 70, 70, 0, FLAT_LID), ("th_shield", 186, 68, 0, WIDE_BRIM),
-        ("carrier", 205, 195, 0)]),
+        ("carrier", 212, 176, 0)]),
     # the soil node: two Watermark sensors and a soil temperature probe. One plate is one node.
     # (the lid sits 21 mm in from the left edge and 23 mm from the front; the body is turned so its saddle
     #  points to the front, which keeps its brim 6 mm clear of the probe strip; the two pins blank unused glands)
@@ -137,6 +137,16 @@ PLATES = [
     ("Wind node: rotor", [
         ("wind_rotor", 128, 120, 0, WIDE_BRIM), ("wind_cap", 40, 40, 0), ("wind_spacer", 60, 40, 0),
         ("wind_spacer", 74, 40, 0)]),
+    # one sensor carrier on its own: a spare, or the replacement for either of the first two designs,
+    # which printed standing up (the first cracked, the second did not hold). This one lies on its side.
+    ("Sensor carrier", [
+        ("carrier", 128, 128, 0)]),
+    # the temperature and humidity node for a wooden post, a wall or a fence board: one whole node, like plates 6 and 7.
+    # (the body is turned so its screw plate points left, which keeps its round end clear of the probe strip;
+    #  it is 146 mm tall and stands on the pod's rim, the neck and the foot of the plate, so it gets the wide brim)
+    ("Temp + humidity node: wood post", [
+        ("th_body_wood", 90, 181, 90, WIDE_BRIM), ("th_lid", 70, 70, 0, FLAT_LID), ("th_shield", 186, 68, 0, WIDE_BRIM),
+        ("carrier", 212, 176, 0)]),
 ]
 
 
