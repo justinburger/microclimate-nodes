@@ -32,3 +32,19 @@ TH_BRK_H = 26.0                 # their height
 TH_ANT_Y = 19.0                 # the antenna post starts at the deck's north rail
 TH_ANT_W = 7.0
 TH_ANT_H = 58.0
+
+# wood post mount (wood post body only): a back plate that screws to a wooden post, a wall or a fence board
+TH_WP_W = 44.0                  # width of the plate
+TH_WP_Y = 70.0                  # front face of the plate, measured from the pod's axis
+TH_WP_T = 5.0                   # plate thickness
+TH_WP_RAIL = 3.0                # two rails on the back stand this far proud: they are all that touches the post,
+TH_WP_RAIL_W = 8.0              # so the plate sits firm on a flat face and straddles a round post of 70 mm or more
+TH_WP_TOP = 146.0               # top of the plate above the lid joint
+TH_WP_SCREW_X = 18.0            # the screws go through the rails, so each one clamps solid plastic against the wood
+TH_WP_SCREW_Z = (110.0, 134.0)  # both rows are above the roof: even a drill's chuck passes over the pod
+TH_WP_HOLE = 5.2                # clears a #8 or a #10 wood screw
+TH_WP_NECK_T = 3.0              # side walls of the hollow neck between the pod and the plate
+TH_WP_FIN_T = 4.0               # web on the centre line that ties the plate to the roof
+TH_WP_SCREW_L = 38.0            # the screw the checks use: #8 x 1-1/2 in
+TH_WP_BIT_R, TH_WP_BIT_L = 6.0, 60.0    # a bit in its holder
+TH_WP_CHUCK_R = 22.0            # and the drill chuck behind it

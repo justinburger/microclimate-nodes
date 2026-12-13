@@ -3,6 +3,7 @@
 The field node without the rain gauge and the light sensor. Printed parts:
   th_body_post   round pod with a cone roof and the node's post saddle on one side
   th_body_hang   the same pod with a hanging eye on the roof instead of the saddle
+  th_body_wood   the same pod on a back plate that screws to a wooden post or a wall
   th_lid         closes either body from below; carries the board, the AA holder on
                  its edge and a post for the antenna
   th_shield      the node's radiation shield, with four equal legs to this lid's screws
@@ -23,7 +24,7 @@ from math import cos, radians, sin, sqrt
 import cadquery as cq
 
 import node
-from node import BIG, V, box, cyl, fuse, prism_xy, prism_yz, revolve, rot_z
+from node import BIG, V, box, cyl, fuse, prism_xy, prism_xz, prism_yz, revolve, rot_z, ycyl
 from params import *  # noqa: F401,F403
 from thnode_params import *  # noqa: F401,F403
 
@@ -37,6 +38,7 @@ DECK_ZR = MCU_DECK + 1.6 + 1.2          # top of the deck rails: 1.2 mm above th
 DECK_XE = (MCU_L + 0.4) / 2             # east (USB) end of the board's seat
 DECK_YN = TH_DECK_Y + (MCU_W + 0.3) / 2     # inside faces of the deck's two rails
 DECK_YS = TH_DECK_Y - (MCU_W + 0.3) / 2
+WP_BACK = TH_WP_Y + TH_WP_T + TH_WP_RAIL        # the faces of the two rails: where the post is
 
 
 def ears():
@@ -77,8 +79,35 @@ def _eye():
     return lug.cut(hole)
 
 
+def _wood_mount():
+    """Back plate for wood screws, held off the pod by a hollow neck and tied to the roof by a web.
+
+    The post is 28 mm from the pod's wall and 32 mm from the shield under it, so air moves between them.
+    Two rails on the back are all that touches the post. The four screw holes go through the rails and
+    sit above the roof line: a driver reaches them over the pod.
+    """
+    hw, top = TH_WP_W / 2, TH_WP_TOP
+    y0, y1 = TH_WP_Y, TH_WP_Y + TH_WP_T
+    parts = [box(-hw, hw, y0, y1, 0, top)]                                              # the plate
+    for sx in (-1, 1):
+        xa, xb = sorted((sx * (TH_WP_SCREW_X - TH_WP_RAIL_W / 2), sx * (TH_WP_SCREW_X + TH_WP_RAIL_W / 2)))
+        parts.append(box(xa, xb, y1, WP_BACK, 0, top))                                  # a rail
+        xa, xb = sorted((sx * (hw - TH_WP_NECK_T), sx * hw))
+        parts.append(box(xa, xb, TH_R - 8.0, y0 + 0.5, 0, TH_WALL_H))                   # a side wall of the neck
+    # web on the centre line: from the bed up the inside of the neck, then over the roof to the plate at 45 degrees
+    zf = 70.0 + (y0 + 1.0 - 22.0)
+    parts.append(prism_yz([(TH_R - 2.0, 0), (y0 + 1.0, 0), (y0 + 1.0, zf), (22.0, 70.0), (TH_R - 2.0, 40.0)],
+                          -TH_WP_FIN_T / 2, TH_WP_FIN_T / 2))
+    m = fuse(*parts)
+    for sx in (-1, 1):                                                                  # eased top corners
+        m = m.cut(prism_xz([(sx * (hw - 8.0), top + 1), (sx * (hw + 1), top + 1), (sx * (hw + 1), top - 8.0)], y0 - 1, WP_BACK + 1))
+        for z in TH_WP_SCREW_Z:
+            m = m.cut(ycyl(TH_WP_HOLE / 2, y0 - 1, WP_BACK + 1, sx * TH_WP_SCREW_X, z))
+    return m
+
+
 def th_body(mount="post"):
-    """mount = "post" for the saddle, "hang" for the eye on the roof."""
+    """mount = "post" for the saddle, "hang" for the eye on the roof, "wood" for the screw plate."""
     outer = revolve([(0, 0), (TH_R, 0), (TH_R, TH_WALL_H), (TH_TOP_R, Z_TOP), (0, Z_TOP)])
     parts = [outer]
     for a in TH_EAR_ANGLES:                     # screw ears: a boss beside the wall, joined to it
@@ -86,6 +115,8 @@ def th_body(mount="post"):
         parts.append(rot_z(ear, a))
     if mount == "post":
         parts.append(_saddle())
+    elif mount == "wood":
+        parts.append(_wood_mount())
     else:
         parts.append(_eye())
     b = fuse(*parts)
@@ -108,6 +139,10 @@ def th_body_post():
 
 def th_body_hang():
     return th_body("hang")
+
+
+def th_body_wood():
+    return th_body("wood")
 
 
 # ------------------------------------------------------------------- lid ----
@@ -171,7 +206,7 @@ def th_shield():
 
 def th_carrier():
     """The node's carrier, at this node's axis. It is the same printed part as carrier.stl."""
-    return node.carrier(centre=(0.0, 0.0))
+    return node.carrier_seated(centre=(0.0, 0.0))
 
 
 # ------------------------------------------------- stand-ins (not printed) ----
@@ -196,5 +231,36 @@ def ref_post():
     return cyl(r, -170, TH_WALL_H + 60, 0, yc)
 
 
-PARTS = {"th_body_post": th_body_post, "th_body_hang": th_body_hang, "th_lid": th_lid, "th_shield": th_shield}
-REFS = {"th_ref_carrier": th_carrier, "th_ref_board": ref_board, "th_ref_battery": ref_battery, "th_ref_post": ref_post}
+def ref_wood_post():
+    """A 4 x 4 (89 mm square) against the rails of the wood post body."""
+    return box(-44.5, 44.5, WP_BACK, WP_BACK + 89.0, -130, 180)
+
+
+def ref_round_post():
+    """A 100 mm round post resting on the inner edges of the two rails."""
+    r, xi = 50.0, TH_WP_SCREW_X - TH_WP_RAIL_W / 2
+    return cyl(r, -130, 180, 0, WP_BACK + sqrt(r * r - xi * xi) + 0.05)
+
+
+def _each_screw():
+    return [(sx * TH_WP_SCREW_X, z) for z in TH_WP_SCREW_Z for sx in (-1, 1)]
+
+
+def ref_wood_screws():
+    """Four #8 x 1-1/2 in pan-head wood screws, heads on the plate's front face."""
+    return fuse(*[fuse(ycyl(2.1, TH_WP_Y, TH_WP_Y + TH_WP_SCREW_L, x, z), ycyl(4.3, TH_WP_Y - 3.0, TH_WP_Y, x, z))
+                  for x, z in _each_screw()])
+
+
+def ref_drivers():
+    """What has to reach each screw head: a bit in its holder, and a drill chuck behind it."""
+    ya = TH_WP_Y - 3.0
+    return fuse(*[fuse(ycyl(TH_WP_BIT_R, ya - TH_WP_BIT_L, ya, x, z), ycyl(TH_WP_CHUCK_R, ya - TH_WP_BIT_L - 150.0, ya - TH_WP_BIT_L, x, z))
+                  for x, z in _each_screw()])
+
+
+PARTS = {"th_body_post": th_body_post, "th_body_hang": th_body_hang, "th_body_wood": th_body_wood, "th_lid": th_lid,
+         "th_shield": th_shield}
+REFS = {"th_ref_carrier": th_carrier, "th_ref_board": ref_board, "th_ref_battery": ref_battery, "th_ref_post": ref_post,
+        "th_ref_wood_post": ref_wood_post, "th_ref_round_post": ref_round_post, "th_ref_wood_screws": ref_wood_screws,
+        "th_ref_drivers": ref_drivers}

@@ -23,6 +23,7 @@ V = cq.Vector
 PRINT_TURN = {
     "th_body_post": None,            # as installed, flange on the bed
     "th_body_hang": None,
+    "th_body_wood": None,
     "th_lid": None,                  # plate on the bed, deck and post up
     "th_shield": ((1, 0, 0), 180),   # top ring and leg pads on the bed, like the node's shield
 }
@@ -69,6 +70,8 @@ def main():
 
     post, hang, lid, shield = (built[k] for k in ("th_body_post", "th_body_hang", "th_lid", "th_shield"))
     carrier, board, batt, stake = (built[k] for k in ("th_ref_carrier", "th_ref_board", "th_ref_battery", "th_ref_post"))
+    wood, wpost, rpost, screws, drivers = (built[k] for k in ("th_body_wood", "th_ref_wood_post", "th_ref_round_post",
+                                                                 "th_ref_wood_screws", "th_ref_drivers"))
 
     # 1. nothing overlaps in the assembly (all must be 0)
     pairs = {"body_post+lid": (post, lid), "body_hang+lid": (hang, lid), "lid+shield": (lid, shield),
@@ -76,14 +79,20 @@ def main():
              "lid+carrier": (lid, carrier), "lid+board": (lid, board), "lid+battery": (lid, batt),
              "board+battery": (board, batt), "body_post+board": (post, board), "body_post+battery": (post, batt),
              "body_hang+board": (hang, board), "body_hang+battery": (hang, batt),
-             "stake+shield": (stake, shield), "stake+lid": (stake, lid), "stake+body_post": (stake, post)}
+             "stake+shield": (stake, shield), "stake+lid": (stake, lid), "stake+body_post": (stake, post),
+             # the wood post body: against a 4 x 4 and against a 100 mm round post, with its screws and a driver on each
+             "body_wood+lid": (wood, lid), "body_wood+shield": (wood, shield), "body_wood+board": (wood, board),
+             "body_wood+battery": (wood, batt), "wood_post+body_wood": (wpost, wood), "wood_post+shield": (wpost, shield),
+             "wood_post+lid": (wpost, lid), "wood_post+carrier": (wpost, carrier), "round_post+body_wood": (rpost, wood),
+             "round_post+shield": (rpost, shield), "round_post+lid": (rpost, lid), "wood_screws+body_wood": (screws, wood),
+             "drivers+body_wood": (drivers, wood), "drivers+lid": (drivers, lid)}
     overlap = {k: vol(*p) for k, p in pairs.items()}
     print("overlap mm3 (all must be 0):", overlap, flush=True)
 
     # 2. the loaded lid passes up through the flange opening of either body (must be 0 at every step)
     loaded = th.fuse(lid.intersect(th.box(-200, 200, -200, 200, TNG_H + 0.2, 400)), board, batt)
     passes = {}
-    for nm, body in (("post", post), ("hang", hang)):
+    for nm, body in (("post", post), ("hang", hang), ("wood", wood)):
         for drop in (10, 25, 45, 70):
             passes[f"{nm}_lowered_{drop}mm"] = vol(body, loaded.translate(V(0, 0, -drop)))
     print("lid insertion clash mm3 (all must be 0):", passes, flush=True)
@@ -104,6 +113,12 @@ def main():
         "pod_overhangs_shield_mm": round(TH_R - SH_RO, 2),
         "stake_to_shield_mm": round(stake_near - SH_RO, 2),
         "roof_top_above_lid_joint_mm": round(th.Z_TOP, 1),
+        "wood_post_to_pod_wall_mm": round(th.WP_BACK - TH_R, 1),
+        "wood_post_to_shield_mm": round(th.WP_BACK - SH_RO, 1),
+        # nearest the 45 degree roof comes to the axis of a lower screw, less the chuck's radius
+        "chuck_above_roof_at_lower_screws_mm": round((min(TH_WP_SCREW_Z) - (TH_WALL_H + TH_R - TH_WP_SCREW_X)) / 2 ** 0.5 - TH_WP_CHUCK_R, 1),
+        "wood_screw_in_the_post_mm": round(TH_WP_SCREW_L - TH_WP_T - TH_WP_RAIL, 1),
+        "smallest_round_post_diameter_mm": round(2 * ((TH_WP_SCREW_X - TH_WP_RAIL_W / 2) ** 2 + TH_WP_RAIL ** 2) / (2 * TH_WP_RAIL), 0),
         "antenna_post_top_to_roof_inside_mm": round(TH_WALL_H + TH_R - th.K45 - ((TH_ANT_W / 2) ** 2 + (TH_ANT_Y + TH_ANT_W) ** 2) ** 0.5 - TH_ANT_H, 2),
     }
     print("checks:", checks, flush=True)
@@ -113,7 +128,7 @@ def main():
     (OUT / "th_report.json").write_text(json.dumps(report, indent=1))
     bad = [k for k, v in {**overlap, **passes}.items() if v != 0] + \
           [k for k in ("loaded_lid_to_opening_mm", "screw_hole_spare_mm", "screw_hole_spare_lid_only_mm", "stake_to_shield_mm",
-                       "antenna_post_top_to_roof_inside_mm") if checks[k] <= 0]
+                       "antenna_post_top_to_roof_inside_mm", "chuck_above_roof_at_lower_screws_mm") if checks[k] <= 0]
     print("FAILED: " + ", ".join(bad) if bad else "all checks pass", flush=True)
 
 
