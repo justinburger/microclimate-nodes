@@ -23,7 +23,7 @@ Each node is a printed ASA enclosure that clamps to a post and is designed to ru
 |---|---|---|---|---|
 | **Measures** | Air temperature, humidity, sunlight, rain and sprinklers | Air temperature and humidity | Soil water tension at two depths, soil temperature | Mean wind speed and a three-second gust |
 | **With** | SHT41, VEML7700, a printed tipping bucket read by a Hall switch | SHT41 | Two Irrometer Watermark 200SS sensors and a thermistor probe | A printed three-cup rotor read by a reed switch |
-| **Mounts** | On a post | On a post, or hung from above | On a post, sensors buried | On a post |
+| **Mounts** | On a post | On a stake or a wooden post, or hung from above | On a post, sensors buried | On a post |
 | **Prints as** | Plates 2 and 3: 12.5 h, 302 g | Plate 6 or 7: 7.0 h, 157 g | Plate 8: 4.2 h, 111 g | Plates 9 and 10: 4.8 h, 117 g |
 | **Costs about** | $44 | $34 | $125 with two sensors, $79 with one | $30 |
 
