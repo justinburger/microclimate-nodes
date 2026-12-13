@@ -11,7 +11,8 @@
 //   3V3   -> Hall switch VCC (always on)        1.01 <- Hall switch OUT
 //   battery plug <- 2 x AA through a 1N5817 diode
 //
-// Build:  ../.venv/bin/pio run            Flash:  ../.venv/bin/pio run -t upload
+// Build:  ../.venv/bin/pio run            Flash:  ../.venv/bin/python ../flash_node.py node
+// (flash_node.py takes the environment name and explains why a Mac needs the RST button pressed)
 //
 // Temperature and humidity node (no rain gauge, no light sensor): build the node_th
 // environment instead, ../.venv/bin/pio run -e node_th -t upload. It defines FN_TH_ONLY,
@@ -32,8 +33,9 @@
 // rotor. The packet carries the running count of turns and the most turns in any 3 seconds since
 // the last packet (the gust); the server turns both into speeds.
 //
-// NOT YET RUN ON A BOARD (2026-11-27): it compiles and the packet layout is tested against
-// the server, but sleep current and radio range have not been measured on hardware.
+// First run on a board on 2026-12-11 (the node_th build, no sensor wired): it starts, the radio
+// answers, and the server accepts its packets through the gateway. The sensors, sleep current
+// and radio range have not been measured on hardware, and the other builds have not run.
 #include <Arduino.h>
 #include <Adafruit_TinyUSB.h> // USB serial for the bench
 #include <RadioLib.h>
