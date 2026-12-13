@@ -24,7 +24,7 @@ Each node is a printed ASA enclosure that clamps to a post and is designed to ru
 | **Measures** | Air temperature, humidity, sunlight, rain and sprinklers | Air temperature and humidity | Soil water tension at two depths, soil temperature | Mean wind speed and a three-second gust |
 | **With** | SHT41, VEML7700, a printed tipping bucket read by a Hall switch | SHT41 | Two Irrometer Watermark 200SS sensors and a thermistor probe | A printed three-cup rotor read by a reed switch |
 | **Mounts** | On a post | On a post, or hung from above | On a post, sensors buried | On a post |
-| **Prints as** | Plates 2 and 3: 12.2 h, 296 g | Plate 6 or 7: 6.7 h, 152 g | Plate 8: 4.2 h, 111 g | Plates 9 and 10: 4.8 h, 117 g |
+| **Prints as** | Plates 2 and 3: 12.5 h, 302 g | Plate 6 or 7: 7.0 h, 157 g | Plate 8: 4.2 h, 111 g | Plates 9 and 10: 4.8 h, 117 g |
 | **Costs about** | $44 | $34 | $125 with two sensors, $79 with one | $30 |
 
 > [!IMPORTANT]
@@ -67,8 +67,8 @@ Nodes send raw sensor values and a running count of bucket tips. Calibration liv
 | **Temperature and humidity** | Sensirion SHT41 inside a louvred radiation shield |
 | **Sunlight** | VEML7700 under a printed 0.8 mm white ASA window, at funnel-rim height so nothing shades it |
 | **Rain and sprinklers** | 100.0 cm² funnel into a printed tipping bucket, about 0.3 mm per tip, counted by a Hall switch through the wall |
-| **Cost** | $44.37 per node with filament; about $1,570 for 30 nodes, the gateway and supplies |
-| **Printing** | 12.2 hours and 296 g of white ASA per node, two plates, no supports |
+| **Cost** | $44.51 per node with filament; about $1,570 for 30 nodes, the gateway and supplies |
+| **Printing** | 12.5 hours and 302 g of white ASA per node, two plates, no supports |
 
 
 <table>
@@ -92,7 +92,7 @@ Nodes send raw sensor values and a running count of bucket tips. Calibration liv
 | **Body** | Wet rain chamber on one side, dry electronics pod on the other, light tower, and two V-blocks for hose clamps. |
 | **Lid** | Closes the pod from below, where water cannot pool on the joint. Carries the board, the AA holder and the light sensor's mast. |
 | **Shield** | Roof cone and five louvres around the temperature and humidity sensor. |
-| **Carrier** | Snaps into the bottom of the shield and holds the sensor board. Swap a sensor without opening the pod. |
+| **Carrier** | Hooks into the bottom of the shield and holds the sensor board, which slides into two slotted rails with no tape or screws. Push it up and two sprung hooks click into the shield's windows; it comes out by a twelfth of a turn on its handle, not by pulling. It prints lying on its side, so the spring strips bend along their layers. Swap a sensor without opening the pod. |
 
 ### Gateway box
 
@@ -106,12 +106,14 @@ Where rain and sunlight are not needed, a second enclosure carries the same boar
   <tr>
     <td align="center"><img src="docs/img/th-post.png" width="230" alt="Temperature and humidity node with the post saddle"></td>
     <td align="center"><img src="docs/img/th-hang.png" width="210" alt="Temperature and humidity node with the hanging eye"></td>
+    <td align="center"><img src="docs/img/th-wood.png" width="230" alt="Temperature and humidity node screwed to a wooden post"></td>
     <td align="center"><img src="docs/img/th-section.png" width="230" alt="Section through the pod and the shield"></td>
     <td align="center"><img src="docs/img/th-lid.png" width="250" alt="The lid with the AA holder on its edge and the board on its deck"></td>
   </tr>
   <tr>
-    <td align="center">Post version</td>
+    <td align="center">Stake version</td>
     <td align="center">Hanging version</td>
+    <td align="center">Wood post version</td>
     <td align="center">Section</td>
     <td align="center">The lid, loaded</td>
   </tr>
@@ -121,11 +123,12 @@ Where rain and sunlight are not needed, a second enclosure carries the same boar
 |---|---|
 | **`th_body_post`** | The pod with the node's V-block saddle on one side and two tunnels for hose clamps. Fits a ½ in EMT stake or a T-post. |
 | **`th_body_hang`** | The same pod with an eye on the roof instead: a 9 mm hole for a hook, a wire, a cord or a cable tie. |
-| **`th_lid`** | Closes either body from below on the node's own joint (tongue, groove, 2 mm cord, four M3 x 12 into inserts). Carries the board on the node's deck, the AA holder standing on its long edge between two brackets, and a post for the antenna. |
+| **`th_body_wood`** | The same pod on a back plate for wood screws. Two rails on the back are all that touches the wood, so it sits firm on a flat face and straddles a round post of 70 mm or more. The four holes are above the roof line, where a driver reaches them over the pod, and the post ends up 32 mm from the shield. |
+| **`th_lid`** | Closes any of the three bodies from below on the node's own joint (tongue, groove, 2 mm cord, four M3 x 12 into inserts). Carries the board on the node's deck, the AA holder standing on its long edge between two brackets, and a post for the antenna. |
 | **`th_shield`** | The node's shield, unchanged apart from four equal legs that reach this lid's screws. |
 | **`carrier`** | The same printed part as the node's. |
 
-Use one body or the other; everything else is common to both. Because the shield and the carrier are the weather node's, the two kinds of node can be compared with each other. The pod is 8 mm wider than the shield, so it shades it from high sun, and a stake in the saddle clears the shield by about 16 mm.
+Use one of the three bodies; everything else is common to all of them. Because the shield and the carrier are the weather node's, the two kinds of node can be compared with each other. The pod is 8 mm wider than the shield, so it shades it from high sun, and a stake in the saddle clears the shield by about 16 mm.
 
 ### Soil node
 
@@ -219,6 +222,7 @@ cd cad
 ../.venv/bin/python soilnode_build.py   # soil node, with its clearance checks
 ../.venv/bin/python wind_build.py       # wind node: clearances, rotor balance, magnet and reed switch
 ../.venv/bin/python check_print.py      # lists every surface that would need support
+../.venv/bin/python check_carrier.py    # sensor carrier: pushed in, pulled, shoved, rocked and turned out of the shield
 ../.venv/bin/python sim_bucket.py       # how much water tips the bucket
 ../.venv/bin/python render.py           # preview pictures
 ```
@@ -236,18 +240,20 @@ python3 make_plates.py
 
 | Plate | Name | Parts | Time | ASA |
 |---|---|---|---|---|
-| 1 | Node fit test | Small cuts of every tight fit. Print this first. | 1.8 h | 39 g |
-| 2 | Node: funnel + shield | funnel, shield (6 mm outer brim) | 5.1 h | 104 g |
-| 3 | Node: body + lid | body, lid (6 mm outer brim, solid plate), bucket, carrier, screen | 7.1 h | 192 g |
+| 1 | Node fit test | Small cuts of every tight fit. Print this first. | 2.0 h | 44 g |
+| 2 | Node: funnel + shield | funnel, shield (6 mm outer brim), carrier on its side | 5.6 h | 116 g |
+| 3 | Node: body + lid | body, lid (6 mm outer brim, solid plate), bucket, screen | 6.9 h | 186 g |
 | 4 | Gateway fit test | roof, rail and cradle cuts, cable gland in two sizes | 0.8 h | 16 g |
 | 5 | Gateway box | gateway body, lid with board mast and PoE splitter cradle, cable gland | 5.1 h | 137 g |
-| 6 | Temp + humidity node: post mount | one whole node: body with the post saddle, lid, shield, carrier | 6.7 h | 152 g |
-| 7 | Temp + humidity node: hanging | one whole node: body with the hanging eye, lid, shield, carrier | 6.4 h | 143 g |
+| 6 | Temp + humidity node: post mount | one whole node: body with the post saddle, lid, shield, carrier | 7.0 h | 157 g |
+| 7 | Temp + humidity node: hanging | one whole node: body with the hanging eye, lid, shield, carrier | 6.6 h | 148 g |
 | 8 | Soil node | one whole node: body, lid with the connector rack, two gland pins | 4.2 h | 111 g |
 | 9 | Wind node: body + lid | body with the tower, lid with the reed switch mast | 3.6 h | 96 g |
 | 10 | Wind node: rotor | rotor (6 mm outer brim), cap, two spacers | 1.2 h | 22 g |
+| 11 | Sensor carrier | one sensor carrier on its own, as a spare | 0.7 h | 12 g |
+| 12 | Temp + humidity node: wood post | one whole node: body with the screw plate, lid, shield, carrier | 8.1 h | 190 g |
 
-One weather node is plates 2 and 3. A temperature and humidity node is plate 6 or plate 7 on its own, a soil node is plate 8, and a wind node is plates 9 and 10. Settings are Bambu Studio's own presets for the P2S with a 0.4 mm nozzle, 0.20 mm layers and Generic ASA, changed to Arachne walls, 4 wall loops, no supports, nozzle clumping detection on and the bed at 100 °C (the figure in Bambu's own ASA preset for this printer; Generic ASA says 90). Every part has a fixed place in `make_plates.py`, clear of the P2S's clumping-detection strip.
+One weather node is plates 2 and 3. A temperature and humidity node is plate 6, 7 or 12 on its own, a soil node is plate 8, and a wind node is plates 9 and 10. Settings are Bambu Studio's own presets for the P2S with a 0.4 mm nozzle, 0.20 mm layers and Generic ASA, changed to Arachne walls, 4 wall loops, no supports, nozzle clumping detection on and the bed at 100 °C (the figure in Bambu's own ASA preset for this printer; Generic ASA says 90). Every part has a fixed place in `make_plates.py`, clear of the P2S's clumping-detection strip.
 
 Wide flat parts warp in ASA. The first print of the node lid lifted at a corner: it sat in the front left corner of the bed with no brim, and the slicer had put a thin sparse core inside its 2.4 mm plate, capped by a layer printed with the fan at 80%. The lids now sit at least 20 mm from the bed edge, carry a 6 mm outer brim and print as a solid plate (7 bottom layers on those two parts). Start plate 3 with the door shut and the chamber warm. The times and weights are the slicer's own and are recorded in `print/plates.json`; `print/plate_layout.py` draws each plate's first layer against the strip.
 
@@ -260,11 +266,14 @@ python3 -m venv firmware/.venv
 firmware/.venv/bin/pip install platformio
 cd firmware
 ./get_secrets.sh                              # writes both secrets.h files from Hermes (needs SSH to Hermes)
+./set_wifi.sh                                 # asks for the gateway's WiFi name and password (2.4 GHz) and writes them in
 cd node    && ../.venv/bin/pio run            # build the node
 cd ../gateway && ../.venv/bin/pio run         # build the gateway
 ```
 
-Flash either one with `../.venv/bin/pio run -t upload`. The node can also be flashed without tools: press its reset button twice and drag `.pio/build/node/fieldnode.uf2` onto the drive that appears.
+Flash the gateway with `../.venv/bin/pio run -t upload`.
+
+Flash a node from a Mac with `.venv/bin/python flash_node.py node` in `firmware` (or `node_th`, `node_soil`, `node_wind`): start it, press the board's RST button twice quickly, and click Allow if the Mac asks to let the accessory connect. The script builds, checks that the board's loader matches the build, flashes, and prints the node's first minute of reports, which start with its four-character id. `pio run -t upload` fails for a node on a Mac, and still prints SUCCESS: asked over USB, the board's loader waits only 3 seconds for the computer, and the Mac holds a USB device it has not approved for longer than that. Entered with the button, the loader waits. Use the script with the same environment name wherever an upload command appears below. A node can also be flashed without tools: press RST twice and drag `.pio/build/node/fieldnode.uf2` onto the drive that appears.
 
 A temperature and humidity node runs the same program built without the rain and light parts: `../.venv/bin/pio run -e node_th -t upload` in `firmware/node` (the file to drag is then `.pio/build/node_th/fieldnode.uf2`). That build leaves the Hall pin unused, skips the light sensor, wakes only to report, and sets a flag in every packet saying the node has no rain gauge. The server then stores that node's rain as unknown, never as zero, and `status` shows a dash in its rain and light columns.
 
@@ -299,13 +308,23 @@ Pin names are the ones printed on the back of the T114.
 
 ```bash
 cd server
-python3 test_microclimate.py          # 30 tests: codec, rain bookkeeping, nodes with no rain gauge, soil nodes, wind nodes, HTTP endpoint
+python3 test_microclimate.py          # 47 tests: codec, rain bookkeeping, nodes with no rain gauge, soil nodes, wind nodes, HTTP endpoint, band survey, gateway health, read API
 python3 microclimate.py serve         # HTTP ingest on port 8720
 python3 microclimate.py status        # one line per node: last reading, rain today, battery, signal
 python3 microclimate.py simulate      # post fake packets from test nodes to a running server
+python3 microclimate.py survey request --minutes 3 --wait   # have the gateway survey the 902 to 928 MHz band
+python3 microclimate.py gateways      # each gateway: last check-in, WiFi signal, WiFi drops, failed posts
 ```
 
 Other commands name a node, set its calibration, and purge test data; `python3 microclimate.py --help` lists them. One of the tests compiles the firmware's C header and checks that it builds the same bytes as the Python decoder.
+
+To show the readings somewhere else, ask the running service: `GET /api/sensors?hours=24` answers with every node's newest reading, its readings over those hours averaged into even steps (five minutes for a day, longer for a month), the gateways, and, where the farm's weather station database is on the same machine, the stations' temperature and humidity for comparison. It is read-only, needs no token and opens its own read-only connection, so a dashboard polling it never holds up a gateway. Values are in degrees C, % RH, volts, dBm, lux, mm, kPa and m/s.
+
+**Gateway health.** Every minute the gateway reports its own WiFi signal, how often it has lost WiFi, how many posts failed and how many packets are waiting. `gateways` lists that. `gateway gw1 --push-url URL` also passes each report to a monitor such as an Uptime Kuma push monitor: up or down, a line of text, and the signal as the charted number (78 means -78 dBm). The gateway is reported down when its signal has been -85 dBm or worse for three reports running, and up again after three at -80 or better; the monitor's own timeout covers a gateway that stops checking in.
+
+**Band survey.** The gateway has one radio, so it can look at the rest of the band only by not listening for nodes meanwhile. `survey request` leaves a note that the gateway picks up at its next check-in, within a minute. It then measures signal strength at every 250 kHz step from 902 to 928 MHz, tries LoRa detection on this network's channel, on two control frequencies with the same settings, and on the public defaults of Meshtastic and LoRaWAN, listens on Meshtastic's default channel, and posts what it found. The report says how busy each part of the band is, whether this network's channel is clear, and which channels are quieter. Nodes are not heard while a survey runs, so with nodes in the field keep it short. Typing `survey` on the gateway's USB serial port starts one too.
+
+The radio chip's LoRa detector trips by mistake on empty channels: 5 to 12 looks in 100 at the library's stock threshold, measured on 9 Dec 2026. The survey uses a threshold three steps higher, where an empty channel gave none in 1,250 looks, and the report judges this network's channel against the control frequencies, not on raw detections. The detector has not yet been tried against a known LoRa sender.
 
 By default the service keeps its database and secrets under `~/.hermes/`. To try it somewhere else, set `MICROCLIMATE_DB` and `MICROCLIMATE_SECRETS` to scratch files first. The tests use temporary files of their own and touch nothing.
 
@@ -363,14 +382,14 @@ A wind node sets the same flag bit, the last one there was, and is told apart by
 No secret is in this repository. The two `secrets.h` files are ignored by git, and `secrets.example.h` beside each one shows the shape.
 
 - The network key and the gateway token live on Hermes. `firmware/get_secrets.sh` fetches them and writes both headers without printing anything.
-- The WiFi name and password are typed into `firmware/gateway/include/secrets.h` by hand.
+- The WiFi name and password go into `firmware/gateway/include/secrets.h`: `firmware/set_wifi.sh` asks for them, does not show the password as you type, and prints neither.
 - A node built with the all-zero example key is ignored by the server.
 
 ## Parts and cost
 
-A weather node costs $44.37 at the prices read on 27 Nov 2026: $17.90 for the board, about $11 for the two sensors and their cable, about $4 for cells, holder and diode, about $4 for the Hall switch, magnets, lid seal, clamps and stainless hardware, and $7 of filament. Thirty nodes, the gateway with its PoE splitter and supplies bought in whole packs come to about $1,570 before shipping and tax. A three-node prototype order is about $380, and everything in it is part of the full order.
+A weather node costs $44.51 at the prices read on 27 Nov 2026: $17.90 for the board, about $11 for the two sensors and their cable, about $4 for cells, holder and diode, about $4 for the Hall switch, magnets, lid seal, clamps and stainless hardware, and $7 of filament. Thirty nodes, the gateway with its PoE splitter and supplies bought in whole packs come to about $1,570 before shipping and tax. A three-node prototype order is about $380, and everything in it is part of the full order.
 
-A temperature and humidity node costs about $34 on a post and about $32 hanging: it drops the light sensor, the Hall switch, the magnets, the pivot pin and two screws, and uses about half the filament.
+A temperature and humidity node costs about $34 on a stake, about $32 hanging and about $34 screwed to a wooden post: it drops the light sensor, the Hall switch, the magnets, the pivot pin and two screws, and uses about half the filament.
 
 A soil node costs about $125 with two Watermark sensors and about $79 with one. The sensors are $46 each (read from two farm suppliers on 5 Dec 2026) and are most of it.
 
@@ -383,7 +402,7 @@ The exact items, sellers and links are in the build guide.
 | Item | Where it stands |
 |---|---|
 | The prints | Printing started on 29 Nov 2026. Plate 3 warped on its first try and was laid out again; the new layout has not been printed yet. The fit test covers the tight fits. |
-| Firmware on hardware | The four node builds and the gateway firmware compile. None has run on a board, so sleep current, sensors and radio range are unmeasured. |
+| Firmware on hardware | The gateway firmware has run on its board since 9 Dec 2026: it joins WiFi and the server logs its status post every minute. The temperature and humidity build first ran on a T114 on 11 Dec 2026 with no sensor wired: it starts, its radio answers, and the server accepted every packet through the gateway across a bench. Sensors, sleep current and radio range are unmeasured, and the other three node builds have not run on a board. |
 | Running the T114 from two AAs | The cells give about 2.7 to 3.3 V through the diode, below the 3.0 to 4.2 V the battery socket is rated for. Expected to work, not measured. |
 | Tip volume | 2.95 mL per tip comes from a static balance model. Expect within about 25%, then calibrate each node. |
 | Board deck in the lid | Drawn from Heltec's dimension drawing and photos. The fit test proves it once a board is in hand. |
