@@ -472,6 +472,44 @@ class Http(unittest.TestCase):
         self.assertEqual(self.get("/api/other")[0], 404)
         self.assertEqual(self.get("/health?x=1")[0], 200)
 
+    def name(self, node, body, raw=None):
+        req = urllib.request.Request(self.url + "/api/nodes/" + node, data=raw if raw is not None else json.dumps(body).encode())
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
+
+    def test_naming_a_node_over_http(self):
+        with self.ing.lock:
+            mc.ingest_packet(self.ing.db, pkt(node=0xEFD6, seq=0), KEY, int(mc.time.time()) - 60, "gw1", -50.0, 9.0)
+            self.ing.db.commit()
+        code, d = self.name("efd6", {"name": "  Hoop\thouse   1 ", "zone": "greenhouse"})
+        self.assertEqual((code, d), (200, {"ok": True, "id": "EFD6", "name": "Hoop house 1", "zone": "greenhouse"}))
+        n = self.get("/api/sensors?hours=1")[1]["nodes"][0]
+        self.assertEqual((n["name"], n["zone"]), ("Hoop house 1", "greenhouse"))
+        self.assertEqual(self.name("EFD6", {"name": "x" * 90, "zone": "y" * 90})[1]["name"], "x" * mc.NAME_MAX)
+        self.assertEqual(len(self.get("/api/sensors?hours=1")[1]["nodes"][0]["zone"]), mc.ZONE_MAX)
+        code, d = self.name("EFD6", {"name": "", "zone": None})                  # empty goes back to the made-up name
+        self.assertEqual((code, d["name"], d["zone"]), (200, "node-EFD6", ""))
+        self.assertEqual(self.ing.db.execute("SELECT name, zone FROM nodes WHERE node=?", (0xEFD6,)).fetchone()[:], (None, None))
+        self.assertEqual(self.name("1234", {"name": "ghost"})[0], 404)           # a node that has never reported
+        self.assertEqual(self.name("EFD6x", {"name": "a"})[0], 404)
+        self.assertEqual(self.name("EFD6", {"name": 7})[0], 400)
+        self.assertEqual(self.name("EFD6", None, raw=b"not json")[0], 400)
+        self.assertEqual(self.name("EFD6", None, raw=b"[1]")[0], 400)
+
+    def test_naming_is_taken_only_from_listed_hosts(self):
+        with self.ing.lock:
+            mc.ingest_packet(self.ing.db, pkt(node=0xEFD6, seq=0), KEY, int(mc.time.time()) - 60, "gw1", -50.0, 9.0)
+            self.ing.db.commit()
+        hosts, mc.ADMIN_HOSTS = mc.ADMIN_HOSTS, ("192.0.2.7",)
+        try:
+            self.assertEqual(self.name("EFD6", {"name": "nope"}), (403, {"ok": False, "error": "host"}))
+        finally:
+            mc.ADMIN_HOSTS = hosts
+        self.assertEqual(self.get("/api/sensors?hours=1")[1]["nodes"][0]["name"], "node-EFD6")
+
     def test_api_sensors_adds_the_weather_stations(self):
         now = int(mc.time.time())
         wdb = os.path.join(self.dir, "weather.db")

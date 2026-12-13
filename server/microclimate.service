@@ -8,6 +8,8 @@ ExecStart=/usr/bin/python3 %h/.hermes/scripts/microclimate.py serve
 Restart=always
 RestartSec=5
 MemoryMax=150M
+# To let a dashboard on another machine name nodes (POST /api/nodes/<id>), list its address:
+# Environment=MICROCLIMATE_ADMIN_HOSTS=127.0.0.1,192.0.2.10
 Nice=5
 
 [Install]

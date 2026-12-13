@@ -50,6 +50,10 @@ Reading it from elsewhere. GET /api/sensors?hours=24 answers with every node's n
 readings over those hours averaged into even steps, the gateways, and, where the farm's weather
 station database is on the same machine, the stations' temperature and humidity over the same hours
 for comparison. It needs no token and changes nothing: it is meant for a dashboard on the same network.
+
+Naming a node from that dashboard. POST /api/nodes/<id> with {"name": ..., "zone": ...} does what `name ID
+NAME --zone` does, for a node that has already reported. It is taken only from the addresses listed in
+MICROCLIMATE_ADMIN_HOSTS (this machine alone unless set), so only the dashboard's server can rename a node.
 """
 from __future__ import annotations
 
@@ -74,6 +78,8 @@ DB_PATH = os.environ.get("MICROCLIMATE_DB", f"{HOME}/.hermes/data/microclimate.d
 SECRETS_PATH = os.environ.get("MICROCLIMATE_SECRETS", f"{HOME}/.hermes/secrets/microclimate.json")
 PORT = int(os.environ.get("MICROCLIMATE_PORT", "8720"))
 WEATHER_DB = os.environ.get("MICROCLIMATE_WEATHER_DB", f"{HOME}/.hermes/data/weather_station.db")   # optional, for /api/sensors
+ADMIN_HOSTS = tuple(h.strip() for h in os.environ.get("MICROCLIMATE_ADMIN_HOSTS", "127.0.0.1").split(",") if h.strip())
+NAME_MAX, ZONE_MAX = 40, 24          # longest node name and zone POST /api/nodes/<id> will store
 API_MAX_HOURS = 24 * 31              # the longest stretch /api/sensors will answer for
 API_POINTS = 360                     # and about how many steps it cuts that stretch into
 
@@ -524,6 +530,15 @@ class Ingest:
             self.db.commit()
         return {"ok": True, "id": sid}
 
+    def name_node(self, node: int, name: str, zone: str):
+        """Name a node that has reported, and say where it is. None if there is no such node. Empty text clears a field."""
+        with self.lock:
+            if self.db.execute("SELECT 1 FROM nodes WHERE node=?", (node,)).fetchone() is None:
+                return None
+            self.db.execute("UPDATE nodes SET name=?, zone=? WHERE node=?", (name or None, zone or None, node))
+            self.db.commit()
+        return {"ok": True, "id": f"{node:04X}", "name": name or f"node-{node:04X}", "zone": zone}
+
     def health(self, now=None) -> dict:
         now = int(now or time.time())
         with self.lock:
@@ -561,7 +576,29 @@ def make_handler(ing: Ingest):
                 return self._send(200, api_sensors(ing.db_path, hours, include_test=q.get("test", ["0"])[0] == "1"))
             self._send(404, {"ok": False})
 
+        def _name_node(self):
+            if self.client_address[0] not in ADMIN_HOSTS:
+                return self._send(403, {"ok": False, "error": "host"})
+            tail = self.path[len("/api/nodes/"):]
+            if len(tail) != 4 or any(c not in "0123456789abcdefABCDEF" for c in tail):
+                return self._send(404, {"ok": False, "error": "node"})
+            try:
+                n = int(self.headers.get("Content-Length", "0"))
+                if not 0 < n <= 4096:
+                    return self._send(413, {"ok": False, "error": "size"})
+                body = json.loads(self.rfile.read(n))
+                if not isinstance(body, dict) or not all(isinstance(body.get(k, ""), str) or body.get(k) is None for k in ("name", "zone")):
+                    raise ValueError
+            except (ValueError, json.JSONDecodeError):
+                return self._send(400, {"ok": False, "error": "json"})
+            done = ing.name_node(int(tail, 16), clean_label(body.get("name"), NAME_MAX), clean_label(body.get("zone"), ZONE_MAX))
+            if done is None:
+                return self._send(404, {"ok": False, "error": "node"})
+            self._send(200, done)
+
         def do_POST(self):
+            if self.path.startswith("/api/nodes/"):
+                return self._name_node()
             if self.path not in ("/ingest", "/survey"):
                 return self._send(404, {"ok": False})
             auth = self.headers.get("Authorization", "")
@@ -584,6 +621,12 @@ def make_handler(ing: Ingest):
             pass
 
     return H
+
+
+def clean_label(v, limit):
+    """A name as it is stored: no control characters, single spaces, cut to the limit."""
+    text = "".join(ch if ch.isprintable() else " " for ch in str(v or ""))
+    return " ".join(text.split())[:limit].strip()
 
 
 # ------------------------------------------------------------- read API ----
